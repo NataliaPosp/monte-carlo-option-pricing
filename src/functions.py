@@ -88,25 +88,70 @@ def gbm(S0, r, sigma, T, n, B):
 
     return S
 
-# sd = np.sqrt(0.125)
-# Z = np.random.normal(0, 1, 1000) 
-# B = brownian_motion(Z, 1000) 
-# plot_brownian_motion(B) 
-# S = gbm(100, 0.05, sd, 1, 1000, B) 
+sd = np.sqrt(0.125)
+Z = np.random.normal(0, 1, 1000) 
+B = brownian_motion(Z, 1000) 
+plot_brownian_motion(B) 
+S = gbm(100, 0.05, sd, 1, 1000, B) 
 
 
-# plt.figure(figsize=(10, 6))
-# plt.plot(np.linspace(0, 1, 1001), S, label='Geometric Brownian Motion', color='green')
-# plt.title('Simulated Geometric Brownian Motion')
-# plt.xlabel('Time')
-# plt.ylabel('Stock Price')
-# plt.grid()
-# plt.legend()
-# plt.show()
+plt.figure(figsize=(10, 6))
+plt.plot(np.linspace(0, 1, 1001), S, label='Geometric Brownian Motion', color='green')
+plt.title('Simulated Geometric Brownian Motion')
+plt.xlabel('Time')
+plt.ylabel('Stock Price')
+plt.grid()
+plt.legend()
+plt.show()
+
+def barrier_option_price(S0, K, C, r, sigma, T, n, B):
+
+    """
+    Prices a European barrier option using the simulated Geometric Brownian Motion (GBM).
+
+    Parameters:
+    S0 (float): Initial stock price.
+    K (float): Strike price of the option.
+    C (float): Barrier level.
+    r (float): Risk-free interest rate.
+    sigma (float): Volatility coefficient.
+    T (float): Total time of the simulation.
+    n (int): Number of steps in the simulation.
+    B (numpy.ndarray): Array representing the simulated Brownian motion.
+
+    Returns:
+    float: Price of the European barrier option.
+    """
+    sd = np.sqrt(sigma)
+    S = gbm(S0, r, sd, T, n, B) # Simulate GBM
+    if any(S[1:] >= C):
+        payoff = 0
+    else:
+        payoff = max(S[-1] - K, 0)
+    discounted_payoff = np.exp(-r * T) * payoff # Discounted payoff
+
+    return discounted_payoff
 
 
+def black_scholes_price(S0, K, r, sigma, T):
 
-    
+    """
+    Prices a European call option using the Black-Scholes formula.
 
+    Parameters:
+    S0 (float): Initial stock price.
+    K (float): Strike price of the option.
+    r (float): Risk-free interest rate.
+    sigma (float): Volatility coefficient.
+    T (float): Total time of the simulation.
 
+    Returns:
+    float: Price of the European call option.
+    """
 
+    d1 = (np.log(S0 / K) + (r + 0.5 * sigma) * T) / np.sqrt(sigma)
+    d2 = d1 - np.sqrt(sigma)
+
+    call_price = S0 * scipy.stats.norm.cdf(d1) - K * np.exp(-r) * scipy.stats.norm.cdf(d2)
+
+    return call_price
