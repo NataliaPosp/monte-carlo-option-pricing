@@ -1,3 +1,4 @@
+
 ## Module for simulating Brownian motion ##
 
 ## Importing needed packages ## 
@@ -88,21 +89,6 @@ def gbm(S0, r, sigma, T, n, B):
 
     return S
 
-sd = np.sqrt(0.125)
-Z = np.random.normal(0, 1, 1000) 
-B = brownian_motion(Z, 1000) 
-plot_brownian_motion(B) 
-S = gbm(100, 0.05, sd, 1, 1000, B) 
-
-
-plt.figure(figsize=(10, 6))
-plt.plot(np.linspace(0, 1, 1001), S, label='Geometric Brownian Motion', color='green')
-plt.title('Simulated Geometric Brownian Motion')
-plt.xlabel('Time')
-plt.ylabel('Stock Price')
-plt.grid()
-plt.legend()
-plt.show()
 
 def barrier_option_price(S0, K, C, r, sigma, T, n, B):
 
@@ -155,3 +141,20 @@ def black_scholes_price(S0, K, r, sigma, T):
     call_price = S0 * scipy.stats.norm.cdf(d1) - K * np.exp(-r) * scipy.stats.norm.cdf(d2)
 
     return call_price
+
+if __name__ == "__main__":
+    sd = np.sqrt(0.125)
+    Z = np.random.normal(0, 1, 1000) 
+    B = brownian_motion(Z, 1000) 
+    plot_brownian_motion(B) 
+    S = gbm(100, 0.05, sd, 1, 1000, B) 
+
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(np.linspace(0, 1, 1001), S, label='Geometric Brownian Motion', color='green')
+    plt.title('Simulated Geometric Brownian Motion')
+    plt.xlabel('Time')
+    plt.ylabel('Stock Price')
+    plt.grid()
+    plt.legend()
+    plt.show()

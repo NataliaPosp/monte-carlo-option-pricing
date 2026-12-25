@@ -37,9 +37,9 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(1
         prices[i] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
 
     mean_price = np.mean(prices)
-    std_error = np.std(prices) / np.sqrt(R)
+    est_var = np.var(prices) / R
 
-    return mean_price, std_error, prices
+    return mean_price, est_var, prices
 
 def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.default_rng(17)):
     """
@@ -56,7 +56,9 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
     R (int): Number of simulations.
 
     Returns:
-    float: Estimated price of the barrier option.
+    tuple: Estimated price, estimated standard error, and production payoff samples.
+        Pilot payoffs are used for the mean and standard error of strata allocated
+        zero production samples and are not included in the returned sample array.
     """
 
     prices = np.zeros(R)
@@ -70,9 +72,9 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
                            barrier_option_price(S0, K, C, r, sigma, T, n, B2))
 
     mean_price = np.mean(prices)
-    std_error = np.std(prices) / np.sqrt(R)
+    est_var = np.var(prices) / R
 
-    return mean_price, std_error, prices
+    return mean_price, est_var, prices
 
 def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.default_rng(17)):
     """
@@ -111,13 +113,13 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.def
     adjusted_prices = prices - c_optimal * (control_prices - np.mean(control_prices))
 
     mean_price = np.mean(adjusted_prices)
-    std_error = np.std(adjusted_prices) / np.sqrt(R)
+    est_var = np.var(adjusted_prices) / R
 
-    return mean_price, std_error
+    return mean_price, est_var
 
 def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.random.default_rng(17)):
     """
-    Estimates the price of a barrier option using stratified sampling method.
+    Estimates the price of a barrier option using stratified proportional sampling method.
     
     Parameters:
     S0 (float): Initial stock price.
@@ -163,11 +165,135 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.r
             prices[(i-1)*R_i + j] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
 
     mean_price = np.mean(prices)
-    std_error = np.std(prices) / np.sqrt(R)
+    est_var = np.var(prices) / R
 
-    return mean_price, std_error, prices
+    return mean_price, est_var, prices
 
+def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.random.default_rng(17)):
+    """
+    Estimates the price of a barrier option using stratified optimal sampling method.
     
+    Parameters:
+    S0 (float): Initial stock price.
+    K (float): Strike price of the option.
+    C (float): Barrier level of the option.
+    r (float): Risk-free interest rate.
+    sigma (float): Volatility of the underlying asset.
+    T (float): Time to maturity of the option.
+    n (int): Number of time steps in the simulation.
+    R (int): Number of simulations.
+    m (int): Number of strata for stratified sampling.
+
+    Returns:
+    float: Estimated price of the barrier option.
+    """
+
+    R_prime = 1000
+    prices_pilot = np.zeros(R_prime)
+    std_to_allocate = np.zeros(m)
+
+    dt = T / n # Time increment
+    timepoints = np.linspace(dt, T, n) # Time points
+    sigma_matrix = np.zeros((n, n)) # Covariance matrix
+    for i in range(n):
+        for j in range(n):
+            sigma_matrix[i, j] = min(timepoints[i], timepoints[j]) # Covariance structure
+    
+    A = scipy.linalg.cholesky(sigma_matrix, lower=True) # Cholesky decomposition
+
+    # Pilot run 
+    print(f"Running pilot stratified sampling with {R_prime} total samples and {m} strata...")
+
+    for i in range(1, m+1):
+
+        R_j_prime = R_prime // m
+        pilot_samples = np.zeros(R_j_prime)
+
+        for k in range(R_j_prime):
+            U_j = rng.random()
+            
+            D_sq = scipy.stats.chi2.ppf((i-1 + U_j)/m, df=n)
+            D = np.sqrt(D_sq)
+
+            ksi = rng.standard_normal(n) # Generate standard normal random variables
+            x = ksi / np.linalg.norm(ksi) 
+
+            Z = D * x # Stratified sample
+            B = A @ Z # Simulated Brownian motion
+
+            pilot_samples[k] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
+
+        prices_pilot[(i-1)*R_j_prime : i*R_j_prime] = pilot_samples
+        std_to_allocate[i-1] = np.std(pilot_samples, ddof=1) # Standard deviation for stratum i
+
+
+
+    # Allocate samples based on standard deviation
+    # If std is zero, allocating at least 2 samples to avoid division by zero 
+
+    total_std = np.sum(std_to_allocate)
+    R_allocated = np.full(m, 2, dtype=int) 
+
+    to_allocate = R - 2 * m # Every stratum has at least 2 samples allocated, so we subtract 2*m from R to get the remaining samples to allocate
+
+
+    if total_std == 0: 
+        R_allocated += to_allocate // m 
+        R_allocated[:to_allocate % m] += 1 
+
+    else: 
+        s = to_allocate * std_to_allocate / total_std
+        res_opt_all = np.floor(s).astype(int)
+        
+        R_allocated += res_opt_all
+
+        remaining_samples = to_allocate - np.sum(res_opt_all)
+        indices = np.argsort(-(s-res_opt_all))
+        R_allocated[indices[:remaining_samples]] += 1
+
+    print(f"Allocated samples per stratum: {R_allocated}")
+    print(f"Total allocated samples: {np.sum(R_allocated)}")
+
+
+    # Optimal run with allocated samples
+
+    print(f"Running optimal stratified sampling with {R} total samples and {m} strata...")
+    prices_optimal = np.zeros(R)
+
+    idx = 0
+    means = np.zeros(m)
+    variances = np.zeros(m)
+
+    for i in range(1, m+1):
+
+        R_i_opt = R_allocated[i-1]
+        optimal_samples = np.zeros(R_i_opt)
+
+        for k in tqdm.tqdm(range(R_i_opt)):
+            U_j = rng.random() 
+            D_sq = scipy.stats.chi2.ppf((i-1 + U_j)/m, df=n)
+            D = np.sqrt(D_sq)
+
+            ksi = rng.standard_normal(n) # Generate standard normal random variables
+            x = ksi / np.linalg.norm(ksi) 
+
+            Z = D * x # Stratified sample
+            B = A @ Z # Simulated Brownian motion
+
+            optimal_samples[k] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
+
+        prices_optimal[idx:idx + R_i_opt] = optimal_samples
+        idx += R_i_opt
+
+        means[i-1] = np.mean(optimal_samples)
+        variances[i-1] = np.var(optimal_samples, ddof=1)
+
+    mean_price = np.mean(means)
+    est_var = (1/m)**2* np.sum((variances) / R_allocated)
+
+    return mean_price, est_var, prices_optimal   
+
+            
 
 if __name__ == "__main__":
 
@@ -182,18 +308,19 @@ if __name__ == "__main__":
     mean_price_crude, std_error_crude, prices_crude = crude_monte_carlo(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, R=1000)
 
     mean_price_crude_1, std_error_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=110, r=r, sigma=sigma, T=T, n=1, R=1000)
-    # mean_price_antithetic, std_error_antithetic, prices_antithetic = antithetic_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
-    # mean_price_control, std_error_control = control_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_antithetic, std_error_antithetic, prices_antithetic = antithetic_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_control, std_error_control = control_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
     mean_price_stratified_1, std_error_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=110, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
     mean_price_stratified, std_error_stratified, prices_stratified = stratified_sampling(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
 
     print(f"Crude Monte Carlo (n=1): Mean Price = {mean_price_crude_1}, Std Error = {std_error_crude_1}")
     print(f"Crude Monte Carlo (n=1000): Mean Price = {mean_price_crude}, Std Error = {std_error_crude}")
-    # print(f"Antithetic Variates: Mean Price = {mean_price_antithetic}, Std Error = {std_error_antithetic}")
-    # print(f"Control Variates: Mean Price = {mean_price_control}, Std Error = {std_error_control}")
+    print(f"Antithetic Variates: Mean Price = {mean_price_antithetic}, Std Error = {std_error_antithetic}")
+    print(f"Control Variates: Mean Price = {mean_price_control}, Std Error = {std_error_control}")
     print(f"Stratified Sampling (n=1): Mean Price = {mean_price_stratified_1}, Std Error = {std_error_stratified_1}")
     print(f"Stratified Sampling (n=1000): Mean Price = {mean_price_stratified}, Std Error = {std_error_stratified}")
 
-
+    mean_price_stratified_optimal, std_error_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    print(f"Stratified Optimal Sampling (n=1): Mean Price = {mean_price_stratified_optimal}, Std Error = {std_error_stratified_optimal}")
 
 
