@@ -8,7 +8,7 @@ import scipy
 import tqdm
 import pandas as pd
 
-from functions import brownian_motion, barrier_option_price
+from functions import brownian_motion, barrier_option_price, black_scholes_price
 
 def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(17)):
     """
@@ -304,14 +304,15 @@ if __name__ == "__main__":
     r = 0.05
     sigma = 0.125
     T = 1 
+    C = np.inf  # No barrier for the first test
 
-    mean_price_crude, std_error_crude, prices_crude = crude_monte_carlo(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, R=1000)
+    mean_price_crude, std_error_crude, prices_crude = crude_monte_carlo(S0, K, C=np.inf, r=r, sigma=sigma, T=T, n=1000, R=1000)
 
-    mean_price_crude_1, std_error_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=110, r=r, sigma=sigma, T=T, n=1, R=1000)
-    mean_price_antithetic, std_error_antithetic, prices_antithetic = antithetic_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
-    mean_price_control, std_error_control = control_variates(S0, K, C=110, r=r, sigma=sigma, T=T, R=1000, n=1)
-    mean_price_stratified_1, std_error_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=110, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
-    mean_price_stratified, std_error_stratified, prices_stratified = stratified_sampling(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_crude_1, std_error_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, R=1000)
+    mean_price_antithetic, std_error_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_control, std_error_control = control_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_stratified_1, std_error_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
+    mean_price_stratified, std_error_stratified, prices_stratified = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
 
     print(f"Crude Monte Carlo (n=1): Mean Price = {mean_price_crude_1}, Std Error = {std_error_crude_1}")
     print(f"Crude Monte Carlo (n=1000): Mean Price = {mean_price_crude}, Std Error = {std_error_crude}")
@@ -320,7 +321,6 @@ if __name__ == "__main__":
     print(f"Stratified Sampling (n=1): Mean Price = {mean_price_stratified_1}, Std Error = {std_error_stratified_1}")
     print(f"Stratified Sampling (n=1000): Mean Price = {mean_price_stratified}, Std Error = {std_error_stratified}")
 
-    mean_price_stratified_optimal, std_error_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=110, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_stratified_optimal, std_error_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
     print(f"Stratified Optimal Sampling (n=1): Mean Price = {mean_price_stratified_optimal}, Std Error = {std_error_stratified_optimal}")
-
-
+    print(black_scholes_price(S0, K, r, sigma, T))
