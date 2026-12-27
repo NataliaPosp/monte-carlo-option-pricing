@@ -1,4 +1,3 @@
-
 ## Module for simulating Brownian motion ##
 
 ## Importing needed packages ## 
@@ -69,7 +68,7 @@ def gbm(S0, r, sigma, T, n, B):
     Parameters:
     S0 (float): Initial stock price.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility coefficient (standard deviation of the stock price).
+    sigma (float): Variance rate of the stock price (volatility squared).
     T (float): Total time of the simulation.
     n (int): Number of steps in the simulation.
     B (numpy.ndarray): Array representing the simulated Brownian motion.
@@ -82,10 +81,10 @@ def gbm(S0, r, sigma, T, n, B):
     timepoints = np.linspace(dt, T, n) # Time points
     S = np.zeros(n+1) 
     S[0] = S0 # Initial stock price
-    mu_star = r - 0.5*sigma**2 # Drift term
+    mu_star = r - 0.5*sigma # Drift term
 
     for i, t in enumerate(timepoints, start=1):
-        S[i] = S0*np.exp(mu_star*t + sigma*B[i-1]) # GBM(r, sigma) 
+        S[i] = S0*np.exp(mu_star*t + np.sqrt(sigma)*B[i-1]) # GBM(r, sigma) 
 
     return S
 
@@ -100,7 +99,7 @@ def barrier_option_price(S0, K, C, r, sigma, T, n, B):
     K (float): Strike price of the option.
     C (float): Barrier level.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility coefficient.
+    sigma (float): Variance rate of the stock price (volatility squared).
     T (float): Total time of the simulation.
     n (int): Number of steps in the simulation.
     B (numpy.ndarray): Array representing the simulated Brownian motion.
@@ -108,8 +107,7 @@ def barrier_option_price(S0, K, C, r, sigma, T, n, B):
     Returns:
     float: Price of the European barrier option.
     """
-    sd = np.sqrt(sigma)
-    S = gbm(S0, r, sd, T, n, B) # Simulate GBM
+    S = gbm(S0, r, sigma, T, n, B) # Simulate GBM
     if any(S[1:] >= C):
         payoff = 0
     else:
@@ -128,7 +126,7 @@ def black_scholes_price(S0, K, r, sigma, T):
     S0 (float): Initial stock price.
     K (float): Strike price of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility coefficient.
+    sigma (float): Variance rate of the stock price (volatility squared).
     T (float): Total time of the simulation.
 
     Returns:
@@ -143,11 +141,11 @@ def black_scholes_price(S0, K, r, sigma, T):
     return call_price
 
 if __name__ == "__main__":
-    sd = np.sqrt(0.125)
+    #sd = np.sqrt(0.125)
     Z = np.random.normal(0, 1, 1000) 
     B = brownian_motion(Z, 1000) 
     plot_brownian_motion(B) 
-    S = gbm(100, 0.05, sd, 1, 1000, B) 
+    S = gbm(100, 0.05, 0.125, 1, 1000, B) 
 
 
     plt.figure(figsize=(10, 6))

@@ -19,7 +19,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(1
     K (float): Strike price of the option.
     C (float): Barrier level of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility of the underlying asset.
+    sigma (float): Variance rate of the underlying asset (volatility squared).
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
@@ -33,7 +33,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(1
 
     for i in tqdm.tqdm(range(R)):
         Z = rng.standard_normal(n)
-        B = brownian_motion(Z, n)
+        B = brownian_motion(Z, n, T)
         prices[i] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
 
     mean_price = np.mean(prices)
@@ -50,7 +50,7 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
     K (float): Strike price of the option.
     C (float): Barrier level of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility of the underlying asset.
+    sigma (float): Variance rate of the underlying asset (volatility squared).
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
@@ -66,8 +66,8 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
     for i in tqdm.tqdm(range(R)):
         Z_1 = rng.standard_normal(n)
         Z_2 = -Z_1  # Antithetic variates
-        B1 = brownian_motion(Z_1, n)
-        B2 = brownian_motion(Z_2, n) 
+        B1 = brownian_motion(Z_1, n, T)
+        B2 = brownian_motion(Z_2, n, T)
         prices[i] = 0.5 * (barrier_option_price(S0, K, C, r, sigma, T, n, B1) +
                            barrier_option_price(S0, K, C, r, sigma, T, n, B2))
 
@@ -85,7 +85,7 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.def
     K (float): Strike price of the option.
     C (float): Barrier level of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility of the underlying asset.
+    sigma (float): Variance rate of the underlying asset (volatility squared).
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
@@ -99,7 +99,7 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.def
 
     for i in tqdm.tqdm(range(R)):
         Z = rng.standard_normal(n)
-        B = brownian_motion(Z, n)
+        B = brownian_motion(Z, n, T)
         prices[i] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
         control_prices[i] = B[-1] # Control variate
 
@@ -126,7 +126,7 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.r
     K (float): Strike price of the option.
     C (float): Barrier level of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility of the underlying asset.
+    sigma (float): Variance rate of the underlying asset (volatility squared).
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
@@ -178,7 +178,7 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rn
     K (float): Strike price of the option.
     C (float): Barrier level of the option.
     r (float): Risk-free interest rate.
-    sigma (float): Volatility of the underlying asset.
+    sigma (float): Variance rate of the underlying asset (volatility squared).
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
