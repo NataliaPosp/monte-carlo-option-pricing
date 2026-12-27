@@ -1,0 +1,104 @@
+## Module for running experiments and writing results into csv files ##
+
+## Importing needed packages ## 
+
+import matplotlib.pyplot as plt
+import numpy as np
+import scipy 
+import tqdm
+import pandas as pd
+from pathlib import Path
+import time
+
+
+
+from functions import brownian_motion, barrier_option_price, black_scholes_price
+from estimators import crude_monte_carlo, antithetic_variates, control_variates, stratified_sampling, stratified_sampling_optimal
+
+
+def experiments_setting():
+    """ 
+    Setup of experiment files for different estimators.
+    """
+
+    columns = ['seed', 'n', 'C', 'R', 'estimate', 'est_variance', 'runtime']
+    
+    filenames = [
+        'crude_mc.csv',
+        'antithetic_mc.csv',
+        'control_mc.csv',
+        'stratified_mc.csv',
+        'stratified_optimal_mc.csv'
+    ]
+
+    for filename in filenames:
+        path = Path(f'results/{filename}')
+
+        if not path.exists():
+            pd.DataFrame(columns=columns).to_csv(
+                path, index=False
+            )
+
+def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
+    """
+    Conducts one round of experiments for 5 estimators. 
+    """
+
+    if n == 1: 
+        estimators = { 
+            'crude_mc' : crude_monte_carlo,
+            'antithetic_mc' : antithetic_variates,
+            'control_mc' : control_variates,
+            'stratified_mc' : stratified_sampling,
+            'stratified_optimal_mc' : stratified_sampling_optimal
+        }
+
+    else: 
+        estimators = { 
+            'crude_mc' : crude_monte_carlo,
+            'stratified_mc' : stratified_sampling,
+            'stratified_optimal_mc' : stratified_sampling_optimal
+        }
+
+    print(f'Starting round of experiment for parameters: S0 = {S0}, K = {K}, r = {r}, sigma = {sigma}, T = {T}, C = {C}, n = {n}, R = {R} and seed of RNG = {seed}')    
+    
+    for filename, estimator in estimators.items(): 
+        start = time.perf_counter()
+        estimate_price, est_variance, prices = estimator(S0 = S0, K = K, C=C, r=r, sigma=sigma, T=T, n=n, R=R, seed=seed)
+        runtime = time.perf_counter() - start
+
+        result = {
+            'seed': seed,
+            'n': n,
+            'C': C,
+            'R': R,
+            'estimate': estimate_price,
+            'est_variance': est_variance,
+            'runtime': runtime
+        }
+
+        df = pd.DataFrame([result])
+
+        df.to_csv(
+            f'results/{filename}.csv',
+            mode='a',
+            header=not pd.io.common.file_exists(f'results/{filename}.csv'),
+            index=False
+        )
+
+
+if __name__ == "__main__":
+
+    experiments_setting()
+
+    S0 = 100
+    K = 100
+    r = 0.05
+    sigma = 0.125 # sigma squared, volatility of the underlying asset
+    T = 1 
+    C = np.inf
+    n = 1
+    R = 1000
+    seed = 17
+
+    experiment_round(S0, K, r, sigma, T, C, n, R, seed)

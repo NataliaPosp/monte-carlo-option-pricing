@@ -10,7 +10,7 @@ import pandas as pd
 
 from functions import brownian_motion, barrier_option_price, black_scholes_price
 
-def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(17)):
+def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
     """
     Estimates the price of a barrier option using crude Monte Carlo simulation.
     
@@ -28,6 +28,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(1
 
     float: Estimated price of the barrier option.
     """
+    rng = np.random.default_rng(seed)
 
     prices = np.zeros(R)
 
@@ -41,7 +42,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, rng = np.random.default_rng(1
 
     return mean_price, est_var, prices
 
-def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.default_rng(17)):
+def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     """
     Estimates the price of a barrier option using antithetic variates method.
     
@@ -61,6 +62,8 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
         zero production samples and are not included in the returned sample array.
     """
 
+    rng = np.random.default_rng(seed)
+
     prices = np.zeros(R)
 
     for i in tqdm.tqdm(range(R)):
@@ -76,7 +79,7 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.
 
     return mean_price, est_var, prices
 
-def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.default_rng(17)):
+def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     """
     Estimates the price of a barrier option using control variates method.
     
@@ -93,7 +96,7 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.def
     Returns:
     float: Estimated price of the barrier option.
     """
-
+    rng = np.random.default_rng(seed)
     prices = np.zeros(R) 
     control_prices = np.zeros(R)
 
@@ -115,9 +118,9 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, rng = np.random.def
     mean_price = np.mean(adjusted_prices)
     est_var = np.var(adjusted_prices) / R
 
-    return mean_price, est_var
+    return mean_price, est_var, adjusted_prices
 
-def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.random.default_rng(17)):
+def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17):
     """
     Estimates the price of a barrier option using stratified proportional sampling method.
     
@@ -135,6 +138,7 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.r
     Returns:
     float: Estimated price of the barrier option.
     """
+    rng = np.random.default_rng(seed)
 
     prices = np.zeros(R)
 
@@ -169,7 +173,7 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.r
 
     return mean_price, est_var, prices
 
-def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rng = np.random.default_rng(17)):
+def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17):
     """
     Estimates the price of a barrier option using stratified optimal sampling method.
     
@@ -187,6 +191,8 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, rn
     Returns:
     float: Estimated price of the barrier option.
     """
+
+    rng = np.random.default_rng(seed)
 
     R_prime = 1000
     prices_pilot = np.zeros(R_prime)
@@ -306,21 +312,21 @@ if __name__ == "__main__":
     T = 1 
     C = np.inf  # No barrier for the first test
 
-    mean_price_crude, std_error_crude, prices_crude = crude_monte_carlo(S0, K, C=np.inf, r=r, sigma=sigma, T=T, n=1000, R=1000)
+    mean_price_crude, est_variance_crude, prices_crude = crude_monte_carlo(S0, K, C=np.inf, r=r, sigma=sigma, T=T, n=1000, R=1000)
 
-    mean_price_crude_1, std_error_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, R=1000)
-    mean_price_antithetic, std_error_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
-    mean_price_control, std_error_control = control_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
-    mean_price_stratified_1, std_error_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
-    mean_price_stratified, std_error_stratified, prices_stratified = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_crude_1, est_variance_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, R=1000)
+    mean_price_antithetic, est_variance_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_control, est_variance_control, prices_control = control_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
+    mean_price_stratified_1, est_variance_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
+    mean_price_stratified, est_variance_stratified, prices_stratified = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_stratified_optimal, est_variance_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
 
-    print(f"Crude Monte Carlo (n=1): Mean Price = {mean_price_crude_1}, Std Error = {std_error_crude_1}")
-    print(f"Crude Monte Carlo (n=1000): Mean Price = {mean_price_crude}, Std Error = {std_error_crude}")
-    print(f"Antithetic Variates: Mean Price = {mean_price_antithetic}, Std Error = {std_error_antithetic}")
-    print(f"Control Variates: Mean Price = {mean_price_control}, Std Error = {std_error_control}")
-    print(f"Stratified Sampling (n=1): Mean Price = {mean_price_stratified_1}, Std Error = {std_error_stratified_1}")
-    print(f"Stratified Sampling (n=1000): Mean Price = {mean_price_stratified}, Std Error = {std_error_stratified}")
 
-    mean_price_stratified_optimal, std_error_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
-    print(f"Stratified Optimal Sampling (n=1): Mean Price = {mean_price_stratified_optimal}, Std Error = {std_error_stratified_optimal}")
-    print(black_scholes_price(S0, K, r, sigma, T))
+    print(f"Crude Monte Carlo (n=1): Mean Price = {mean_price_crude_1}, Variance Error = {est_variance_crude_1}")
+    print(f"Crude Monte Carlo (n=1000): Mean Price = {mean_price_crude}, Variance Error = {est_variance_crude}")
+    print(f"Antithetic Variates: Mean Price = {mean_price_antithetic}, Variance Error = {est_variance_antithetic}")
+    print(f"Control Variates: Mean Price = {mean_price_control}, Variance Error = {est_variance_control}")
+    print(f"Stratified Sampling (n=1): Mean Price = {mean_price_stratified_1}, Variance Error = {est_variance_stratified_1}")
+    print(f"Stratified Sampling (n=1000): Mean Price = {mean_price_stratified}, Variance Error = {est_variance_stratified}")
+    print(f"Stratified Optimal Sampling (n=1): Mean Price = {mean_price_stratified_optimal}, Variance Error = {est_variance_stratified_optimal}")
+    print(f' Black Scholes Price = {black_scholes_price(S0, K, r, sigma, T)}')
