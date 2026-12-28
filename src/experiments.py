@@ -47,8 +47,8 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
     if n == 1: 
         estimators = { 
             #'crude_mc' : crude_monte_carlo,
-            #'antithetic_mc' : antithetic_variates,
-            'control_mc' : control_variates,
+            'antithetic_mc' : antithetic_variates,
+            #'control_mc' : control_variates,
             #'stratified_mc' : stratified_sampling,
             #'stratified_optimal_mc' : stratified_sampling_optimal
         }
