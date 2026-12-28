@@ -8,22 +8,18 @@ import scipy
 import tqdm
 import pandas as pd
 
-
-def brownian_motion(Z, n, T = 1):
-
+def cholesky_prep(n, T = 1): 
     """
-    Simulates Brownian motion using the given parameters.
+    Computes covariance matrix and matrix A from Cholesky decomposition. 
 
     Parameters:
-    Z (numpy.ndarray): Array of standard normal random variables.
     n (int): Number of steps in the simulation.
     T (float): Total time of the simulation.
 
-
     Returns:
-    numpy.ndarray: Array representing the simulated Brownian motion.
+    numpy.matrix: Result matrix from Cholesky decomposition.
     """
-
+    
     dt = T / n # Time increment
     timepoints = np.linspace(dt, T, n) # Time points
     sigma_matrix = np.zeros((n, n)) # Covariance matrix
@@ -32,11 +28,32 @@ def brownian_motion(Z, n, T = 1):
             sigma_matrix[i, j] = min(timepoints[i], timepoints[j]) # Covariance structure
 
     A = scipy.linalg.cholesky(sigma_matrix, lower=True) # Cholesky decomposition
+
+    return A 
+
+
+def brownian_motion(Z, n, T = 1, A = None):
+
+    """
+    Simulates Brownian motion using the given parameters.
+
+    Parameters:
+    Z (numpy.ndarray): Array of standard normal random variables.
+    n (int): Number of steps in the simulation.
+    T (float): Total time of the simulation.
+    A (matrix): Result matrix of Cholesky decomposition of covariance matrix.
+
+
+    Returns:
+    numpy.ndarray: Array representing the simulated Brownian motion.
+    """
+    if A is None:
+        A = cholesky_prep(n, T)
     B = A @ Z # Simulated Brownian motion
 
     return B 
 
-def plot_brownian_motion(B, T = 1): # AI generated code 
+def plot_brownian_motion(B, T = 1):
 
     """
     Plots the simulated Brownian motion.

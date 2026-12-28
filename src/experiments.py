@@ -11,9 +11,19 @@ from pathlib import Path
 import time
 
 
-
-from functions import brownian_motion, barrier_option_price, black_scholes_price
 from estimators import crude_monte_carlo, antithetic_variates, control_variates, stratified_sampling, stratified_sampling_optimal
+
+
+RESULT_KEY_COLUMNS = ['seed', 'n', 'C', 'R']
+
+
+def deduplicate_results(results):
+    """Keep only the latest row for each estimator run configuration."""
+    missing_columns = set(RESULT_KEY_COLUMNS) - set(results.columns)
+    if missing_columns:
+        raise ValueError(f"Result data is missing key columns: {sorted(missing_columns)}")
+
+    return results.drop_duplicates(subset=RESULT_KEY_COLUMNS, keep='last')
 
 
 def experiments_setting():
@@ -38,6 +48,25 @@ def experiments_setting():
             pd.DataFrame(columns=columns).to_csv(
                 path, index=False
             )
+        else:
+            results = pd.read_csv(path)
+            deduplicated = deduplicate_results(results)
+            if len(deduplicated) != len(results):
+                deduplicated.to_csv(path, index=False)
+
+
+def append_result(filename, result):
+    """Append a result while replacing any row with the same run key."""
+    path = Path(f'results/{filename}.csv')
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    new_result = pd.DataFrame([result])
+    if path.exists():
+        results = pd.concat([pd.read_csv(path), new_result], ignore_index=True)
+    else:
+        results = new_result
+
+    deduplicate_results(results).to_csv(path, index=False)
 
 def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
     """
@@ -80,43 +109,36 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
             'runtime': runtime
         }
 
-        df = pd.DataFrame([result])
-
-        df.to_csv(
-            f'results/{filename}.csv',
-            mode='a',
-            header=not pd.io.common.file_exists(f'results/{filename}.csv'),
-            index=False
-        )
+        append_result(filename, result)
 
 
 if __name__ == "__main__":
 
     experiments_setting()
 
-    # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
+    # # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
 
-    for n in range(1, 1000, 100):
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
 
-    # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
+    # # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
 
-    for n in range(1, 1000, 100):
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
 
-    # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
+    # # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
 
-    for n in range(1, 1000, 100):
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
 
-    # Experiment for C = np.inf, n = 1 and different R - production replication
+    # # Experiment for C = np.inf, n = 1 and different R - production replication
     
-    for C in [np.inf, 140, 110]:
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=17)
+    # for C in [np.inf, 140, 110]:
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=17)
 
-    for R in [5000, 10000, 100000, 1000000]:
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=17)
+    # for R in [5000, 10000, 100000, 1000000]:
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=17)
 
 
-    print("Conducting experiments completed.")
+    # print("Conducting experiments completed.")
 

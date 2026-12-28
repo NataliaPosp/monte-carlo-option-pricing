@@ -8,7 +8,7 @@ import scipy
 import tqdm
 import pandas as pd
 
-from functions import brownian_motion, barrier_option_price, black_scholes_price
+from functions import brownian_motion, barrier_option_price, black_scholes_price, cholesky_prep
 
 def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
     """
@@ -23,6 +23,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
+    seed (int): Seed providing reproducability in RNG. 
 
     Returns:
 
@@ -32,13 +33,15 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
 
     prices = np.zeros(R)
 
+    A = cholesky_prep(n, T)
+
     for i in tqdm.tqdm(range(R)):
         Z = rng.standard_normal(n)
-        B = brownian_motion(Z, n, T)
+        B = brownian_motion(Z, n, T, A = A)
         prices[i] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
 
     mean_price = np.mean(prices)
-    est_var = np.var(prices) / R
+    est_var = np.var(prices, ddof=1) / R
 
     return mean_price, est_var, prices
 
@@ -55,6 +58,8 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
+    seed (int): Seed providing reproducability in RNG. 
+
 
     Returns:
     tuple: Estimated price, estimated standard error, and production payoff samples.
@@ -68,16 +73,19 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     payoffs_1 = np.zeros(R//2)
     payoffs_2 = np.zeros(R//2)
 
+
     if R % 2 != 0:
         raise ValueError("n should be an even number to distribute the budget!")
+
+    A = cholesky_prep(n, T)
 
     for i in tqdm.tqdm(range(R//2)):
 
         Z_1 = rng.standard_normal(n) 
         Z_2 = -Z_1  # Antithetic variates
 
-        B1 = brownian_motion(Z_1, n, T)
-        B2 = brownian_motion(Z_2, n, T)
+        B1 = brownian_motion(Z_1, n, T, A = A)
+        B2 = brownian_motion(Z_2, n, T, A = A)
 
         payoff_1 = barrier_option_price(S0, K, C, r, sigma, T, n, B1)
         payoff_2 = barrier_option_price(S0, K, C, r, sigma, T, n, B2)
@@ -98,10 +106,6 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     est_var = np.var(prices) / (R / 2)
     est_var_theoretical = crude_variance * (1 + rho)
 
-    print("Antithetic correlation:", rho)
-    print("Variance from formula:", est_var_theoretical)
-    print("Variance from pair averages:", est_var)
-
 
     return mean_price, est_var_theoretical, prices
 
@@ -118,6 +122,7 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     T (float): Time to maturity of the option.
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
+    seed (int): Seed providing reproducability in RNG. 
 
     Returns:
     float: Estimated price of the barrier option.
@@ -126,9 +131,11 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     prices = np.zeros(R) 
     control_prices = np.zeros(R)
 
+    A = cholesky_prep(n, T)
+
     for i in tqdm.tqdm(range(R)):
         Z = rng.standard_normal(n)
-        B = brownian_motion(Z, n, T)
+        B = brownian_motion(Z, n, T, A = A)
         prices[i] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
         control_prices[i] = B[-1] # Control variate
 
@@ -148,11 +155,7 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     est_var_theoretical = crude_variance * (1 - rho**2)
 
     mean_price = np.mean(adjusted_prices)
-    est_var = np.var(adjusted_prices, ddof=1) / R
-
-    print("Antithetic correlation:", rho)
-    print("Variance from formula:", est_var_theoretical)
-    print("Variance empirical:", est_var)
+    # est_var = np.var(adjusted_prices, ddof=1) / R
 
     return mean_price, est_var_theoretical, adjusted_prices
 
@@ -170,6 +173,7 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17)
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
     m (int): Number of strata for stratified sampling.
+    seed (int): Seed providing reproducability in RNG. 
 
     Returns:
     float: Estimated price of the barrier option.
@@ -237,6 +241,7 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, se
     n (int): Number of time steps in the simulation.
     R (int): Number of simulations.
     m (int): Number of strata for stratified sampling.
+    seed (int): Seed providing reproducability in RNG. 
 
     Returns:
     float: Estimated price of the barrier option.
