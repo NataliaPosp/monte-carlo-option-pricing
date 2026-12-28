@@ -15,6 +15,9 @@ from estimators import crude_monte_carlo, antithetic_variates, control_variates,
 
 
 RESULT_KEY_COLUMNS = ['seed', 'n', 'C', 'R']
+master_seed = 17
+ss = np.random.SeedSequence(master_seed)
+child_seeds = ss.spawn(10)  # Spawns 10 independent RNG states
 
 
 def deduplicate_results(results):
@@ -116,29 +119,33 @@ if __name__ == "__main__":
 
     experiments_setting()
 
-    # # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
+    for i, child_seed in enumerate(child_seeds):
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
+        seed = int(child_seed.generate_state(1)[0])
 
-    # # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
+        # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=seed)
 
-    # # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
+        # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=seed)
 
-    # # Experiment for C = np.inf, n = 1 and different R - production replication
-    
-    # for C in [np.inf, 140, 110]:
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=17)
+        # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
 
-    # for R in [5000, 10000, 100000, 1000000]:
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=17)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=seed)
+
+        # Experiment for C = np.inf, n = 1 and different R - production replication
+        
+        for C in [np.inf, 140, 110]:
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=seed)
+
+        for R in [5000, 10000, 100000, 1000000]:
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=seed)
 
 
-    # print("Conducting experiments completed.")
+        print("Conducting experiments completed.")
 
