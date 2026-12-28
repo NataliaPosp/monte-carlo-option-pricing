@@ -21,7 +21,7 @@ def experiments_setting():
     Setup of experiment files for different estimators.
     """
 
-    columns = ['seed', 'n', 'C', 'R', 'estimate', 'est_variance', 'runtime']
+    columns = ['seed', 'n', 'C', 'R', 'estimate', 'est_variance', 'SE', 'lower_ci', 'upper_ci', 'runtime']
     
     filenames = [
         'crude_mc.csv',
@@ -74,6 +74,9 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
             'R': R,
             'estimate': estimate_price,
             'est_variance': est_variance,
+            'SE' : np.sqrt(est_variance),
+            'lower_ci' : estimate_price - scipy.stats.norm.ppf(0.975) * np.sqrt(est_variance), # 95% confidence interval for estimated payoff
+            'upper_ci' : estimate_price + scipy.stats.norm.ppf(0.975) * np.sqrt(est_variance), 
             'runtime': runtime
         }
 
@@ -89,16 +92,28 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
 if __name__ == "__main__":
 
-    experiments_setting()
+    # experiments_setting()
 
-    S0 = 100
-    K = 100
-    r = 0.05
-    sigma = 0.125 # sigma squared, volatility of the underlying asset
-    T = 1 
-    C = np.inf
-    n = 1
-    R = 1000
-    seed = 17
+    # # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
 
-    experiment_round(S0, K, r, sigma, T, C, n, R, seed)
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
+
+    # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
+
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
+
+    # # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
+
+    # for n in range(1, 1000, 100):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
+
+    # Experiment for C = np.inf, n = 1 and different R - production replication
+    
+    for R in [5000, 10000, 100000, 1000000]:
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=17)
+    
+
+    print("Conducting experiments completed.")
+
