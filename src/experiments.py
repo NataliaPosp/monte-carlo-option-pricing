@@ -46,11 +46,11 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
     if n == 1: 
         estimators = { 
-            #'crude_mc' : crude_monte_carlo,
+            'crude_mc' : crude_monte_carlo,
             'antithetic_mc' : antithetic_variates,
-            #'control_mc' : control_variates,
-            #'stratified_mc' : stratified_sampling,
-            #'stratified_optimal_mc' : stratified_sampling_optimal
+            'control_mc' : control_variates,
+            'stratified_mc' : stratified_sampling,
+            'stratified_optimal_mc' : stratified_sampling_optimal
         }
 
     else: 
@@ -92,22 +92,22 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
 if __name__ == "__main__":
 
-    # experiments_setting()
+    experiments_setting()
 
-    # # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
+    # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
+    for n in range(1, 1000, 100):
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=17)
 
     # Experiment for C = 100 (low barrier), different values of n and R = 1000 production replications 
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
+    for n in range(1, 1000, 100):
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=17)
 
-    # # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
+    # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
 
-    # for n in range(1, 1000, 100):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
+    for n in range(1, 1000, 100):
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=17)
 
     # Experiment for C = np.inf, n = 1 and different R - production replication
     

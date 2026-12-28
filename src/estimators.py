@@ -139,12 +139,22 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     c_optimal = cov / var
 
     # Adjust the prices using the control variate
-    adjusted_prices = prices - c_optimal * (control_prices - np.mean(control_prices))
+    adjusted_prices = prices - c_optimal * control_prices
+
+    # Calculate estimator variance
+
+    rho = np.corrcoef(prices, control_prices)[0, 1]
+    crude_variance = np.var(prices, ddof=1) / R
+    est_var_theoretical = crude_variance * (1 - rho**2)
 
     mean_price = np.mean(adjusted_prices)
     est_var = np.var(adjusted_prices, ddof=1) / R
 
-    return mean_price, est_var, adjusted_prices
+    print("Antithetic correlation:", rho)
+    print("Variance from formula:", est_var_theoretical)
+    print("Variance empirical:", est_var)
+
+    return mean_price, est_var_theoretical, adjusted_prices
 
 def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17):
     """
@@ -177,7 +187,16 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17)
     
     A = scipy.linalg.cholesky(sigma_matrix, lower=True) # Cholesky decomposition
 
+    if R % m != 0:
+        raise ValueError("R must be divisible by number of strata to distribute proportionally.")
+
+    # Sample distribution in each stratum
+ 
     R_i = R // m
+
+    if R_i < 2:
+        raise ValueError("At least two samples per stratum are required.")
+    stratum_vars = np.zeros(m)
 
     for i in range(1, m + 1):
         for j in range(R_i):
@@ -194,10 +213,15 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17)
 
             prices[(i-1)*R_i + j] = barrier_option_price(S0, K, C, r, sigma, T, n, B)
 
-    mean_price = np.mean(prices)
-    est_var = np.var(prices) / R
+        stratum_vars[i-1] = np.var(prices[(i-1)*R_i : i*R_i], ddof=1)
 
-    return mean_price, est_var, prices
+        
+
+    mean_price = np.mean(prices)
+    est_var_theoretical = sum((1 / m) ** 2 * s2 / R_i for s2 in stratum_vars)
+    print(est_var_theoretical)
+
+    return mean_price, est_var_theoretical, prices
 
 def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17):
     """
@@ -341,11 +365,11 @@ if __name__ == "__main__":
     # mean_price_crude, est_variance_crude, prices_crude = crude_monte_carlo(S0, K, C=np.inf, r=r, sigma=sigma, T=T, n=1000, R=1000)
 
     # mean_price_crude_1, est_variance_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, R=1000)
-    mean_price_antithetic, est_variance_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
+    # mean_price_antithetic, est_variance_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
     # mean_price_control, est_variance_control, prices_control = control_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
-    # mean_price_stratified_1, est_variance_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
-    # mean_price_stratified, est_variance_stratified, prices_stratified = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
-    # mean_price_stratified_optimal, est_variance_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_stratified_1, est_variance_stratified_1, prices_stratified_1 = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, m=10, R=1000)
+    mean_price_stratified, est_variance_stratified, prices_stratified = stratified_sampling(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
+    mean_price_stratified_optimal, est_variance_stratified_optimal, prices_stratified_optimal = stratified_sampling_optimal(S0, K, C=C, r=r, sigma=sigma, T=T, n=1000, m=10, R=1000)
 
 
     # print(f"Crude Monte Carlo (n=1): Mean Price = {mean_price_crude_1}, Variance Error = {est_variance_crude_1}")
