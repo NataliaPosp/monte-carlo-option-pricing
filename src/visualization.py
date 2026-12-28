@@ -2,10 +2,7 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
-import scipy 
-import tqdm
 import pandas as pd
-import os
 from pathlib import Path
 
 from functions import black_scholes_price
@@ -31,7 +28,11 @@ estimators = {
         "Stratified Optimal" : stratified_optimal_mc_data
 }
 
+# computing reference value
+
 black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1)
+
+# generating plot 
 
 fig, axes = plt.subplots(1,2,figsize = (15,5))
 
@@ -66,8 +67,10 @@ axes[1].legend()
 axes[1].grid(True)
 axes[1].ticklabel_format(axis='x', style='plain')
 
-output_path = Path("results/plots/comparison.png").resolve()
+output_path = Path("plots/comparison.png").resolve()
 plt.savefig(output_path, dpi=300, bbox_inches="tight")
 plt.tight_layout()
 plt.show()
+
+# 
 

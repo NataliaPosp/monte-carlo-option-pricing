@@ -141,7 +141,7 @@ def black_scholes_price(S0, K, r, sigma, T):
     return call_price
 
 if __name__ == "__main__":
-    #sd = np.sqrt(0.125)
+    sd = np.sqrt(0.125)
     Z = np.random.normal(0, 1, 1000) 
     B = brownian_motion(Z, 1000) 
     plot_brownian_motion(B) 
@@ -156,3 +156,14 @@ if __name__ == "__main__":
     plt.grid()
     plt.legend()
     plt.show()
+
+    # check of brownian motion 
+
+    rng = np.random.default_rng(17)
+
+    Z = rng.standard_normal((1, 100000))
+    B = brownian_motion(Z, n=1, T=1)
+
+    print("Shape:", B.shape)
+    print("Mean:", np.mean(B))
+    print("Variance:", np.var(B))

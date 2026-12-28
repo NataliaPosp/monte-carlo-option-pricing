@@ -46,11 +46,11 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
     if n == 1: 
         estimators = { 
-            'crude_mc' : crude_monte_carlo,
-            'antithetic_mc' : antithetic_variates,
+            #'crude_mc' : crude_monte_carlo,
+            #'antithetic_mc' : antithetic_variates,
             'control_mc' : control_variates,
-            'stratified_mc' : stratified_sampling,
-            'stratified_optimal_mc' : stratified_sampling_optimal
+            #'stratified_mc' : stratified_sampling,
+            #'stratified_optimal_mc' : stratified_sampling_optimal
         }
 
     else: 
@@ -111,9 +111,12 @@ if __name__ == "__main__":
 
     # Experiment for C = np.inf, n = 1 and different R - production replication
     
+    for C in [np.inf, 140, 110]:
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=17)
+
     for R in [5000, 10000, 100000, 1000000]:
         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=17)
-    
+
 
     print("Conducting experiments completed.")
 
