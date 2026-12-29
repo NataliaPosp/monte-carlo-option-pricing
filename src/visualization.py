@@ -7,167 +7,275 @@ from pathlib import Path
 
 from functions import black_scholes_price
 
-# Loading data 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-control_mc_data = pd.read_csv(BASE_DIR / "results" / "control_mc.csv")
-antithetic_mc_data = pd.read_csv(BASE_DIR / "results" / "antithetic_mc.csv")
-crude_mc_data = pd.read_csv(BASE_DIR / "results" / "crude_mc.csv")
-stratified_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_mc.csv")
-stratified_optimal_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_optimal_mc.csv")
+def estimator_comparison_plot(estimators, sim_seed):
+    """
+    Generates a plot comparing the estimated option price and absolute error of each estimator as a function of R for n=1 and C=inf.
+    """
+    fig, axes = plt.subplots(1,2,figsize = (15,5))
 
-print("Data loaded.")
+    for name, est in estimators.items():
+        selected = est.loc[
+            (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
+        ].sort_values("R")
+        x = selected["R"]
+        vals = selected["estimate"]
+        diff = np.abs(vals - black_scholes_value)
+        line, = axes[0].plot(x, vals, label = name)
+        axes[0].fill_between(
+            x,
+            selected["lower_ci"],
+            selected["upper_ci"],
+            color=line.get_color(),
+            alpha=0.15,
+            linewidth=0,
+        )
+        axes[1].plot(x, diff, label = name)
 
-# Comparison of estimators for n = 1, C = infinity 
+    axes[0].axhline(
+        y=black_scholes_value, color='red', linestyle='--', linewidth=1.5, label='Black-Scholes')
 
-estimators = {
-        "Crude MC" : crude_mc_data,
-        "Antithetic MC" : antithetic_mc_data,
-        "Control MC" : control_mc_data,
-        "Stratified Proportional" : stratified_mc_data,
-        "Stratified Optimal" : stratified_optimal_mc_data
-}
+    axes[0].set_title("Oczekiwana wartość estymowanej wypłaty \n porównanie estymatorów")
+    axes[0].set_xlabel("Liczba powtórzeń symulacji (R)")
+    axes[0].set_ylabel("Oczekiwana wartość estymowanej wypłaty")
+    axes[0].legend()
+    axes[0].grid(True)
+    axes[0].ticklabel_format(axis='x', style='plain')
+    axes[0].set_xscale("log")
 
-# computing reference value
+    axes[1].set_title("Błąd bezwzględny oczekiwanej estymowanej wartości wypłaty \n porównanie estymatorów")
+    axes[1].set_xlabel("Liczba powtórzeń symulacji (R)")
+    axes[1].set_ylabel("Błąd bezwzględny")
+    axes[1].set_xscale("log")
+    axes[1].legend()
+    axes[1].grid(True)
 
-black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1)
+    output_path = Path(f"plots/comparison_pl_{sim_seed}.png").resolve()
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.tight_layout()
+    plt.show()
 
-# generating plot 
+def variance_comparison_plot(estimators, sim_seed):
+    """
+    Generates a plot showing the estimated variance of each estimator as a function of R for n=1 and C=inf.
+    """
 
-sim_seed = 17
+    fig, ax = plt.subplots(figsize=(8, 5))
 
-fig, axes = plt.subplots(1,2,figsize = (15,5))
+    for name, est in estimators.items():
+        selected = est.loc[
+            (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
+        ].sort_values("R")
+        ax.plot(selected["R"], selected["est_variance"], marker="o", label=name)
 
-for name, est in estimators.items():
-    selected = est.loc[
-        (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
-    ].sort_values("R")
-    x = selected["R"]
-    vals = selected["estimate"]
-    diff = np.abs(vals - black_scholes_value)
-    line, = axes[0].plot(x, vals, label = name)
-    axes[0].fill_between(
-        x,
-        selected["lower_ci"],
-        selected["upper_ci"],
-        color=line.get_color(),
-        alpha=0.15,
-        linewidth=0,
+    ax.set_title("Estymowana wariancja estymatorów MC dla n=1")
+    ax.set_xlabel("Liczba symulacji (R)")
+    ax.set_ylabel("Estymowana wariancja estymatora")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.legend()
+    ax.grid(True, which="both")
+    fig.tight_layout()
+
+    output_path = BASE_DIR / "plots" / f"variance_comparison_pl_{sim_seed}.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
+
+def price_vs_n_plot(estimators, fixed_R, sim_seed):
+    """
+    Generates a plot showing the estimated option price as a function of n for each estimator, for
+    a fixed R and seed.
+    """
+    n_barrier_data = crude_mc_data.loc[
+        (crude_mc_data["R"] == fixed_R) & (crude_mc_data["seed"] == sim_seed)
+    ]
+    finite_barriers = sorted(
+        n_barrier_data.loc[
+            np.isfinite(n_barrier_data["C"]) & (n_barrier_data["C"] != 110),
+            "C",
+        ].unique(),
+        reverse=True,
     )
-    axes[1].plot(x, diff, label = name)
+    n_barriers = [np.inf, *finite_barriers]
+    n_estimators = {}
+    for name, est in estimators.items():
+        selected = est.loc[
+            (est["R"] == fixed_R)
+            & (est["seed"] == sim_seed)
+            & est["C"].isin(n_barriers)
+        ]
+        if all(
+            selected.loc[selected["C"] == barrier, "n"].nunique() > 1
+            for barrier in n_barriers
+        ):
+            n_estimators[name] = est
 
-axes[0].axhline(
-    y=black_scholes_value, color='red', linestyle='--', linewidth=1.5, label='Black-Scholes')
+    if not n_estimators:
+        raise ValueError("No estimators have results for multiple n values at each C.")
 
-axes[0].set_title("Oczekiwana wartość estymowanej wypłaty \n porównanie estymatorów")
-axes[0].set_xlabel("Liczba powtórzeń symulacji (R)")
-axes[0].set_ylabel("Oczekiwana wartość estymowanej wypłaty")
-axes[0].legend()
-axes[0].grid(True)
-axes[0].ticklabel_format(axis='x', style='plain')
-axes[0].set_xscale("log")
+    columns = 2 if len(n_barriers) == 4 else min(3, len(n_barriers))
+    rows = int(np.ceil(len(n_barriers) / columns))
+    fig, axes = plt.subplots(
+        rows,
+        columns,
+        figsize=(6 * columns, 5 * rows),
+        squeeze=False,
+    )
+    axes = axes.ravel()
+    for barrier, ax in zip(n_barriers, axes):
+        for name, est in n_estimators.items():
+            selected = est.loc[
+                (est["R"] == fixed_R)
+                & (est["seed"] == sim_seed)
+                & (est["C"] == barrier)
+            ].sort_values("n")
+            if selected["n"].nunique() <= 1:
+                raise ValueError(f"Missing n-series results for {name} at C={barrier}.")
 
-axes[1].set_title("Błąd bezwzględny oczekiwanej estymowanej wartości wypłaty \n porównanie estymatorów")
-axes[1].set_xlabel("Liczba powtórzeń symulacji (R)")
-axes[1].set_ylabel("Błąd bezwzględny")
-axes[1].set_xscale("log")
-axes[1].legend()
-axes[1].grid(True)
+            line, = ax.plot(
+                selected["n"], selected["estimate"], marker="o", label=name
+            )
+            ax.fill_between(
+                selected["n"],
+                selected["lower_ci"],
+                selected["upper_ci"],
+                color=line.get_color(),
+                alpha=0.15,
+                linewidth=0,
+            )
 
-output_path = Path(f"plots/comparison_pl_{sim_seed}.png").resolve()
-plt.savefig(output_path, dpi=300, bbox_inches="tight")
-plt.tight_layout()
-plt.show()
+        if np.isposinf(barrier):
+            ax.axhline(
+                y=black_scholes_value,
+                color="black",
+                linestyle="--",
+                linewidth=1.5,
+                label="Black-Scholes",
+            )
 
-# Variance comparison for n = 1, C = infinity
+        barrier_label = "∞" if np.isposinf(barrier) else f"{barrier:g}"
+        ax.set_title(f"C = {barrier_label}")
+        ax.set_xlabel("Liczba kroków n")
+        ax.legend(title="Metoda")
+        ax.grid(True)
 
-fig, ax = plt.subplots(figsize=(8, 5))
+    for ax in axes[len(n_barriers):]:
+        ax.set_visible(False)
 
-for name, est in estimators.items():
-    selected = est.loc[
-        (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
-    ].sort_values("R")
-    ax.plot(selected["R"], selected["est_variance"], marker="o", label=name)
+    axes[0].set_ylabel("Estymowana cena opcji")
+    fig.suptitle(
+        f"Estymowana cena opcji w zależności od liczby kroków n (R={fixed_R})"
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
 
-ax.set_title("Estymowana wariancja estymatorów MC dla n=1")
-ax.set_xlabel("Liczba symulacji (R)")
-ax.set_ylabel("Estymowana wariancja estymatora")
-ax.set_xscale("log")
-ax.set_yscale("log")
-ax.legend()
-ax.grid(True, which="both")
-fig.tight_layout()
+    output_path = BASE_DIR / "plots" / f"price_vs_n_by_4C_pl_{sim_seed}_{fixed_R}.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
 
-output_path = BASE_DIR / "plots" / f"variance_comparison_pl_{sim_seed}.png"
-output_path.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(output_path, dpi=300, bbox_inches="tight")
-plt.show()
-
-# Variance reduction relative to crude Monte Carlo for fixed n and R
-
-fixed_n = 1
-fixed_R = 1000
-comparison_keys = ["seed", "n", "C", "R"]
-condition = (crude_mc_data["n"] == fixed_n) & (crude_mc_data["R"] == fixed_R)
-cmc_variances = (
-    crude_mc_data.loc[condition, comparison_keys + ["est_variance"]]
-    .groupby(comparison_keys, as_index=False)["est_variance"]
-    .mean()
-    .rename(columns={"est_variance": "cmc_variance"})
-)
-
-reductions = []
-for name, est in estimators.items():
-    if name == "Crude MC":
-        continue
-
-    condition = (est["n"] == fixed_n) & (est["R"] == fixed_R)
-    method_variances = (
-        est.loc[condition, comparison_keys + ["est_variance"]]
+def variance_reduction_plot(estimators, fixed_n, fixed_R, sim_seed):
+    """
+    Generates a plot showing the variance reduction of each estimator relative to crude Monte Carlo for a fixed n and R.
+    """
+    comparison_keys = ["seed", "n", "C", "R"]
+    condition = (crude_mc_data["n"] == fixed_n) & (crude_mc_data["R"] == fixed_R)
+    cmc_variances = (
+        crude_mc_data.loc[condition, comparison_keys + ["est_variance"]]
         .groupby(comparison_keys, as_index=False)["est_variance"]
         .mean()
-        .rename(columns={"est_variance": "method_variance"})
+        .rename(columns={"est_variance": "cmc_variance"})
     )
-    comparison = cmc_variances.merge(
-        method_variances, on=comparison_keys, validate="one_to_one"
+
+    reductions = []
+    for name, est in estimators.items():
+        if name == "Crude MC":
+            continue
+
+        condition = (est["n"] == fixed_n) & (est["R"] == fixed_R)
+        method_variances = (
+            est.loc[condition, comparison_keys + ["est_variance"]]
+            .groupby(comparison_keys, as_index=False)["est_variance"]
+            .mean()
+            .rename(columns={"est_variance": "method_variance"})
+        )
+        comparison = cmc_variances.merge(
+            method_variances, on=comparison_keys, validate="one_to_one"
+        )
+        if comparison.empty:
+            raise ValueError(f"No matching CMC results for {name}.")
+        if (comparison["cmc_variance"] == 0).any():
+            raise ValueError("Cannot calculate variance reduction when CMC variance is zero.")
+
+        comparison["variance_reduction_pct"] = (
+            1 - comparison["method_variance"] / comparison["cmc_variance"]
+        ) * 100
+        comparison["estimator"] = name
+        reductions.append(comparison[["C", "estimator", "variance_reduction_pct"]])
+
+    reduction_data = (
+        pd.concat(reductions)
+        .groupby(["C", "estimator"])["variance_reduction_pct"]
+        .mean()
+        .unstack("estimator")
+        .sort_index()
     )
-    if comparison.empty:
-        raise ValueError(f"No matching CMC results for {name}.")
-    if (comparison["cmc_variance"] == 0).any():
-        raise ValueError("Cannot calculate variance reduction when CMC variance is zero.")
+    reduction_data.index = [
+        "∞" if np.isposinf(barrier) else f"{barrier:g}"
+        for barrier in reduction_data.index
+    ]
 
-    comparison["variance_reduction_pct"] = (
-        1 - comparison["method_variance"] / comparison["cmc_variance"]
-    ) * 100
-    comparison["estimator"] = name
-    reductions.append(comparison[["C", "estimator", "variance_reduction_pct"]])
+    fig, ax = plt.subplots(figsize=(12, 6))
+    reduction_data.plot(kind="bar", ax=ax, width=0.8)
+    ax.axhline(0, color="black", linewidth=1)
+    ax.set_title(f"Redukcja wariancji względem CMC (n={fixed_n}, R={fixed_R})")
+    ax.set_xlabel("Poziom bariery C (∞ = brak bariery)")
+    ax.set_ylabel("Redukcja wariancji względem CMC (%)")
+    ax.tick_params(axis="x", labelrotation=0)
+    ax.legend(title="Estymator", loc="center left", bbox_to_anchor=(1.02, 0.5))
+    ax.grid(True, axis="y")
+    ax.set_axisbelow(True)
+    fig.tight_layout(rect=(0, 0, 0.8, 1))
 
-reduction_data = (
-    pd.concat(reductions)
-    .groupby(["C", "estimator"])["variance_reduction_pct"]
-    .mean()
-    .unstack("estimator")
-    .sort_index()
-)
-reduction_data.index = [
-    "∞" if np.isposinf(barrier) else f"{barrier:g}"
-    for barrier in reduction_data.index
-]
+    output_path = BASE_DIR / "plots" / f"variance_reduction_vs_cmc_by_C_pl_{sim_seed}.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
 
-fig, ax = plt.subplots(figsize=(12, 6))
-reduction_data.plot(kind="bar", ax=ax, width=0.8)
-ax.axhline(0, color="black", linewidth=1)
-ax.set_title(f"Redukcja wariancji względem CMC (n={fixed_n}, R={fixed_R})")
-ax.set_xlabel("Poziom bariery C (∞ = brak bariery)")
-ax.set_ylabel("Redukcja wariancji względem CMC (%)")
-ax.tick_params(axis="x", labelrotation=0)
-ax.legend(title="Estymator", loc="center left", bbox_to_anchor=(1.02, 0.5))
-ax.grid(True, axis="y")
-ax.set_axisbelow(True)
-fig.tight_layout(rect=(0, 0, 0.8, 1))
+if __name__ == "__main__":
 
-output_path = BASE_DIR / "plots" / f"variance_reduction_vs_cmc_by_C_pl_{sim_seed}.png"
-output_path.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(output_path, dpi=300, bbox_inches="tight")
-plt.show()
+    # Preparation for plotting 
+
+    sim_seed = 17
+    fixed_n = 1
+    fixed_R = 10000
+
+    # Loading data 
+
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    control_mc_data = pd.read_csv(BASE_DIR / "results" / "control_mc.csv")
+    antithetic_mc_data = pd.read_csv(BASE_DIR / "results" / "antithetic_mc.csv")
+    crude_mc_data = pd.read_csv(BASE_DIR / "results" / "crude_mc.csv")
+    stratified_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_mc.csv")
+    stratified_optimal_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_optimal_mc.csv")
+
+    print("Data loaded.")
+
+    estimators = {
+            "Crude MC" : crude_mc_data,
+            "Antithetic MC" : antithetic_mc_data,
+            "Control MC" : control_mc_data,
+            "Stratified Proportional" : stratified_mc_data,
+            "Stratified Optimal" : stratified_optimal_mc_data
+    }
+
+    # Computing reference value from Black-Scholes formula for comparison
+
+    black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1)
+
+
+    #price_vs_n_plot(estimators, fixed_R=fixed_R, sim_seed=sim_seed)
+    variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
+    #variance_comparison_plot(estimators, sim_seed=sim_seed)
+    #estimator_comparison_plot(estimators, sim_seed=sim_seed)
 

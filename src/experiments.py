@@ -87,7 +87,7 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
     else: 
         estimators = { 
-            #'crude_mc' : crude_monte_carlo,
+            'crude_mc' : crude_monte_carlo,
             'stratified_mc' : stratified_sampling,
             'stratified_optimal_mc' : stratified_sampling_optimal
         }
@@ -149,5 +149,13 @@ if __name__ == "__main__":
 
     #    print("Conducting experiments completed.")
 
-    experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 1000000, seed = 637109157)
+    for n in range(100, 1000, 200):
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 10000, seed=17)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 120, n = n, R = 10000, seed=17)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 180, n = n, R = 10000, seed=17)
+
+    
+    print("Conducting experiments completed.")
+
+
 
