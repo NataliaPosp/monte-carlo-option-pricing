@@ -26,8 +26,7 @@ def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
     seed (int): Seed providing reproducability in RNG. 
 
     Returns:
-
-    float: Estimated price of the barrier option.
+    tuple: Estimated price, estimated variance, and production payoff samples.
     """
     rng = np.random.default_rng(seed)
 
@@ -62,9 +61,7 @@ def antithetic_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
 
 
     Returns:
-    tuple: Estimated price, estimated standard error, and production payoff samples.
-        Pilot payoffs are used for the mean and standard error of strata allocated
-        zero production samples and are not included in the returned sample array.
+    tuple: Estimated price, estimated variance, and production payoff samples.
     """
 
     rng = np.random.default_rng(seed)
@@ -125,8 +122,8 @@ def control_variates(S0, K, C, r, sigma, T, R = 1000, n = 1, seed = 17):
     seed (int): Seed providing reproducability in RNG. 
 
     Returns:
-    float: Estimated price of the barrier option.
-    """
+    tuple: Estimated price, estimated variance, and production payoff samples.
+        """
     rng = np.random.default_rng(seed)
     prices = np.zeros(R) 
     control_prices = np.zeros(R)
@@ -176,23 +173,19 @@ def stratified_sampling(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, seed = 17)
     seed (int): Seed providing reproducability in RNG. 
 
     Returns:
-    float: Estimated price of the barrier option.
+    tuple: Estimated price, estimated variance, and production payoff samples.  
     """
     rng = np.random.default_rng(seed)
 
     prices = np.zeros(R)
 
-    dt = T / n # Time increment
-    timepoints = np.linspace(dt, T, n) # Time points
-    sigma_matrix = np.zeros((n, n)) # Covariance matrix
-    for i in range(n):
-        for j in range(n):
-            sigma_matrix[i, j] = min(timepoints[i], timepoints[j]) # Covariance structure
-    
-    A = scipy.linalg.cholesky(sigma_matrix, lower=True) # Cholesky decomposition
+    A = cholesky_prep(n, T) # Cholesky decomposition
 
     if R % m != 0:
         raise ValueError("R must be divisible by number of strata to distribute proportionally.")
+
+    if R < 2* m:
+            raise ValueError("R must be at least twice the number of strata to ensure at least two samples per stratum.")
 
     # Sample distribution in each stratum
  
@@ -244,30 +237,34 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, se
     seed (int): Seed providing reproducability in RNG. 
 
     Returns:
-    float: Estimated price of the barrier option.
+    tuple: Estimated price, estimated variance, and production payoff samples.
     """
+    if R < 4 * m:
+        raise ValueError("R must be at least four times the number of strata to ensure at least two samples per stratum for pilot and production runs.")
+
 
     rng = np.random.default_rng(seed)
 
-    R_prime = 1000
-    prices_pilot = np.zeros(R_prime)
+    # Calculate the number of samples for the pilot run 
+
+    R_pilot_raw = max(2 * m, int(round(0.1 * R)))
+    R_j_prime = max(2, R_pilot_raw // m)
+    R_pilot = R_j_prime * m
+
+    R_main = R - R_pilot
+    if R_main < 2 * m:
+        raise ValueError("Remaining budget must be at least 2 times the number of strata to ensure at least two samples per stratum.")
+    
+    prices_pilot = np.zeros(R_pilot)
     std_to_allocate = np.zeros(m)
 
-    dt = T / n # Time increment
-    timepoints = np.linspace(dt, T, n) # Time points
-    sigma_matrix = np.zeros((n, n)) # Covariance matrix
-    for i in range(n):
-        for j in range(n):
-            sigma_matrix[i, j] = min(timepoints[i], timepoints[j]) # Covariance structure
-    
-    A = scipy.linalg.cholesky(sigma_matrix, lower=True) # Cholesky decomposition
+    A = cholesky_prep(n, T) # Cholesky decomposition
 
     # Pilot run 
-    print(f"Running pilot stratified sampling with {R_prime} total samples and {m} strata...")
-
+    print(f"Running pilot stratified sampling with {R_pilot} total samples and {m} strata...")
+    
     for i in range(1, m+1):
 
-        R_j_prime = R_prime // m
         pilot_samples = np.zeros(R_j_prime)
 
         for k in range(R_j_prime):
@@ -288,14 +285,13 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, se
         std_to_allocate[i-1] = np.std(pilot_samples, ddof=1) # Standard deviation for stratum i
 
 
-
     # Allocate samples based on standard deviation
     # If std is zero, allocating at least 2 samples to avoid division by zero 
 
     total_std = np.sum(std_to_allocate)
     R_allocated = np.full(m, 2, dtype=int) 
 
-    to_allocate = R - 2 * m # Every stratum has at least 2 samples allocated, so we subtract 2*m from R to get the remaining samples to allocate
+    to_allocate = R_main - 2 * m # Every stratum has at least 2 samples allocated, so we subtract 2*m from R to get the remaining samples to allocate
 
 
     if total_std == 0: 
@@ -318,8 +314,9 @@ def stratified_sampling_optimal(S0, K, C, r, sigma, T, n = 1, m = 10, R=1000, se
 
     # Optimal run with allocated samples
 
-    print(f"Running optimal stratified sampling with {R} total samples and {m} strata...")
-    prices_optimal = np.zeros(R)
+    print(f"Running optimal stratified sampling with {R_main} total samples and {m} strata...")
+    prices_optimal = np.zeros(R_main)
+    
 
     idx = 0
     means = np.zeros(m)

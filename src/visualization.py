@@ -34,19 +34,32 @@ black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0
 
 # generating plot 
 
+sim_seed = 17
+
 fig, axes = plt.subplots(1,2,figsize = (15,5))
 
 for name, est in estimators.items():
-    x = est.loc[(est["n"] == 1) & (est["C"] == np.inf)]['R']
-    vals = est.loc[(est["n"] == 1) & (est["C"] == np.inf)]['estimate']
+    selected = est.loc[
+        (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
+    ].sort_values("R")
+    x = selected["R"]
+    vals = selected["estimate"]
     diff = np.abs(vals - black_scholes_value)
-    axes[0].plot(x, vals, label = name)
+    line, = axes[0].plot(x, vals, label = name)
+    axes[0].fill_between(
+        x,
+        selected["lower_ci"],
+        selected["upper_ci"],
+        color=line.get_color(),
+        alpha=0.15,
+        linewidth=0,
+    )
     axes[1].plot(x, diff, label = name)
 
 axes[0].axhline(
     y=black_scholes_value, color='red', linestyle='--', linewidth=1.5, label='Black-Scholes')
 
-axes[0].set_title("Oczekiwana wartość estymowanej wypłaty - porównanie estymatorów MC")
+axes[0].set_title("Oczekiwana wartość estymowanej wypłaty \n porównanie estymatorów")
 axes[0].set_xlabel("Liczba powtórzeń symulacji (R)")
 axes[0].set_ylabel("Oczekiwana wartość estymowanej wypłaty")
 axes[0].legend()
@@ -54,15 +67,14 @@ axes[0].grid(True)
 axes[0].ticklabel_format(axis='x', style='plain')
 axes[0].set_xscale("log")
 
-axes[1].plot(x, diff)
-axes[1].set_title("Błąd bezwzględny oczekiwanej estymowanej wartości wypłaty - porównanie estymatorów")
+axes[1].set_title("Błąd bezwzględny oczekiwanej estymowanej wartości wypłaty \n porównanie estymatorów")
 axes[1].set_xlabel("Liczba powtórzeń symulacji (R)")
 axes[1].set_ylabel("Błąd bezwzględny")
 axes[1].set_xscale("log")
 axes[1].legend()
 axes[1].grid(True)
 
-output_path = Path("plots/comparison_pl.png").resolve()
+output_path = Path(f"plots/comparison_pl_{sim_seed}.png").resolve()
 plt.savefig(output_path, dpi=300, bbox_inches="tight")
 plt.tight_layout()
 plt.show()
@@ -72,7 +84,9 @@ plt.show()
 fig, ax = plt.subplots(figsize=(8, 5))
 
 for name, est in estimators.items():
-    selected = est.loc[(est["n"] == 1) & (est["C"] == np.inf)].sort_values("R")
+    selected = est.loc[
+        (est["n"] == 1) & (est["C"] == np.inf) & (est["seed"] == sim_seed)
+    ].sort_values("R")
     ax.plot(selected["R"], selected["est_variance"], marker="o", label=name)
 
 ax.set_title("Estymowana wariancja estymatorów MC dla n=1")
@@ -84,7 +98,7 @@ ax.legend()
 ax.grid(True, which="both")
 fig.tight_layout()
 
-output_path = BASE_DIR / "plots" / "variance_comparison_pl.png"
+output_path = BASE_DIR / "plots" / f"variance_comparison_pl_{sim_seed}.png"
 output_path.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(output_path, dpi=300, bbox_inches="tight")
 plt.show()
@@ -152,7 +166,7 @@ ax.grid(True, axis="y")
 ax.set_axisbelow(True)
 fig.tight_layout(rect=(0, 0, 0.8, 1))
 
-output_path = BASE_DIR / "plots" / "variance_reduction_vs_cmc_by_C_pl.png"
+output_path = BASE_DIR / "plots" / f"variance_reduction_vs_cmc_by_C_pl_{sim_seed}.png"
 output_path.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(output_path, dpi=300, bbox_inches="tight")
 plt.show()
