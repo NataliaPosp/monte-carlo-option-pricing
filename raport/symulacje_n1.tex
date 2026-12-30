@@ -58,7 +58,7 @@ Obserwujemy, że wszystkie estymatory osiągają zbieżność do wartości teore
     \label{fig:var_17}
 \end{figure}
 
-Ten wynik potwierdza również wykres \ref{fig:var_17} ukazujący wariancję. Metoda ta wypada najlepiej w porównaniu do referencyjnie traktowanej metody Crude Monte Carlo. Można to wyjaśnić faktem, że metoda zmiennej kontrolnej redukuje wariancję dzięki wykorzystaniu ujemnej korelacji zmiennych. Naszą zmienną kontrolną jest $B(1)$ - ostatni krok ścieżki Browna - która zależy od całej ścieżki Browna, a więc jest z nią ściśle skorelowana, co ostatecznie pozwala na istotną redukcję wariancji. \newline
+Wykres \ref{fig:var_17} w szczególności potwierdza oczekiwane asymptotyczne zachowanie wariancji estymatorów, która powinna być proporcjonalna do liczby symulacji R ($Var(Y^{est}) \propto \frac{1}{R}$) \cite{variance-reduction}. Ten wykres potwierdza również wyniki dotyczący skuteczności metody Control Variates.  Metoda ta wypada najlepiej w porównaniu do referencyjnie traktowanej metody Crude Monte Carlo. Można to wyjaśnić faktem, że metoda zmiennej kontrolnej redukuje wariancję dzięki wykorzystaniu ujemnej korelacji zmiennych. Naszą zmienną kontrolną jest $B(1)$ - ostatni krok ścieżki Browna - która zależy od całej ścieżki Browna, a więc jest z nią ściśle skorelowana, co ostatecznie pozwala na istotną redukcję wariancji. \newline
 Należy zauważyć, że metoda Stratified przy alokacji optymalnej również prezentuje bardzo dobre rezultaty. W eksperymencie przyjęliśmy liczbę warstw (strata) $m=10$, by móc porównywać wyniki i utrzymać stabilność przy małych R, ale przy większej liczbie powtórzeń symulacji możemy zwiększyć liczbę stratum i być może polepszyć wyniki. Wpływ liczby stratum zgłębimy w dalszej części raportu. 
 
 

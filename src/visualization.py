@@ -403,8 +403,13 @@ def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, barrier= None,
         title_suffix = f"R={fixed_R}"
         xlabel = "Liczba kroków (n)"
         skip_estimators = {"Control MC", "Antithetic MC"}
+    elif option=="m":
+        xcol = "m"
+        title_suffix = f"n={fixed_n}, R={fixed_R}"
+        xlabel = "Liczba warstw (m)"
+        skip_estimators = set()
     else:
-        raise ValueError("Invalid option. Must be 'R' or 'n'.")
+        raise ValueError("Invalid option. Must be 'R', 'n' or 'm'.")
 
 
     for name, est in estimators.items():
@@ -416,6 +421,8 @@ def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, barrier= None,
             mask &= (est["n"] == fixed_n)
         elif option == "n":
             mask &= (est["R"] == fixed_R)
+        elif option == "m":
+            mask &= (est["n"] == fixed_n) & (est["R"] == fixed_R)
 
         if barrier is not None:
             if np.isinf(barrier):
@@ -442,7 +449,12 @@ def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, barrier= None,
     ax.grid(True, which="both")
     fig.tight_layout()
 
-    suffix = f"n{fixed_n}" if option == "R" else f"R{fixed_R}"
+    if option == "R":
+        suffix = f"n{fixed_n}"
+    elif option == "n":
+        suffix = f"R{fixed_R}"
+    else:
+        suffix = f"m_n{fixed_n}_R{fixed_R}"
     output_path = BASE_DIR / "plots" / f"runtime_analysis_{sim_seed}_{suffix}.png"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
@@ -497,5 +509,6 @@ if __name__ == "__main__":
     #estimator_scatter_plot(estimators, fixed_n=1, fixed_R=1000, barrier=np.inf)
     #runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
     #runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
+    #runtime_analysis_plot({"Stratified Optimal": stratified_optimal_mc_data_m_test}, fixed_n=fixed_n, fixed_R=fixed_R, sim_seed=sim_seed, barrier=np.inf, option="m")
 
 

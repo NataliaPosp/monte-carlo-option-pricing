@@ -5,15 +5,18 @@ Porównanie różnych metod estymacji opcji finansowych pozwala stwierdzić, że
 Dla opcji europejskich najlepiej wypadła metoda Control variate ze zmienną kontrolną $B(1)$. Metoda ta wykorzystuje silnie ujemną korelację zmiennych, która pozwala na znaczącą redukcję wariancji przy niskim koszcie czasowym obliczeń oraz relatywnie niedużym błędzie w stosunku do prawdziwej wartości znanej ze wzoru Blacka-Scholesa. 
 
 Metoda ta - mimo dobrych rezultatów - ma swoje ograniczenia. Jej skuteczność znacząco spada dla zmiany opcji finansowej na opcję barierową (discrete up-and-out), gdy bariera ma wartość skończoną. Pojawiająca się nieliniowość sprawia, że metoda przestaje skutecznie redukować wariancję estymatora względem CMC. 
-Przy barierowych opcjach lepiej sprawdza się Stratified Sampling, chociaż generuje koszt czasowy. Lepiej potrafi on obsłużyć skrajne 
+Przy barierowych opcjach, gdy wartości parametrów są bardziej skrajne, lepiej sprawdza się Stratified Sampling, chociaż generuje koszt czasowy.
 
+Analiza różnych możliwości wyboru parametrów pozwala nam wnioskować, że wybór liczby $n$ kroków czasowych monitorowanych podczas estymacji wpływa na estymowaną cenę opcji, w szczególności zbyt duża liczba nie polepsza rezultatów. W porównaniu do wartości referencyjnej dla liczby symulacji $R=1000$ najlepiej wypadł podział na $n \approx 300$, a dla $R=10000$ było to $n \approx 500$. Taki wybór pozwalał na zachowanie dobrej dokładności przy jednoczesnym braku zwiększania złożoności obliczeniowej. W przypadku opcji barierowych częste monitorowanie nie polepszało wyników, które były szybko osiągane, już przy $n \approx 100$, chociaż nie było to trudne w przypadku niskiej bariery, którą łatwo było "uderzyć" w geometrycznej ścieżce Browna. 
 
+Optymalną liczbą symulacji $R$ można wybrać na poziomie między 10000 a 100000, w zależności od tego, jak dokładne wyniki chcemy uzyskać i jaki koszt czasowy możemy ponieść. Od $R=10000$ oczekiwana wartość zdecydowanie zbiega do teoretycznej (z Blacka-Scholesa) i znacząco zmniejsza się szerokość przedziału ufności, co daje podstawy do uznania tej wartości za graniczną. Dalszy wybór skupia się na kompromisie między czasem, złożonością, a dokładnością. 
 
+W przypadku metody stratyfikacji z alokacją optymalną możemy rozważać wartość parametru $m$, czyli liczby warstw (strata). Analiza wskazuje, że dla $R = 100000$ zbyt duża jej wartość rozrzedza warstwy tak bardzo, że przestają one skutecznie estymować, a przedziały ufności rosną. Dla liczby warstw między 100 a 200 możemy sądzić, że będzie wartość optymalna, chociaż należy pamiętać, że zwiększenie liczby strata wpływa na czas wykonywania symulacji. Dla $m\leq100$ wartość utrzymuje się na podobnym poziomie z utrzymaniem szerokości przedziału ufności, co daje podstawy do uznania tych wartości parametru za słuszny wybór do symulacji, stąd wybór $m = 10$. 
 
 
 \subsection{Referencje do kodu}
 
-Wszystkie metody zostały zaimplementowane w języku Python. Pojawiające się w raporcie wizualizacje są wywoływane w następujących liniach kodu (z odpowiednimi wartościami parametrów dla danego wykresu): 
+Implementacja została napisana w języku Python. Pojawiające się w raporcie wizualizacje są wywoływane w następujących liniach kodu (z odpowiednimi wartościami parametrów dla danego wykresu): 
 
 \begin{itemize}
   \item \ref{fig:comparison_17} - \textit{src/visualization.py}, linia 494
@@ -22,6 +25,7 @@ Wszystkie metody zostały zaimplementowane w języku Python. Pojawiające się w
   \item \ref{fig:price_n_1000} - \textit{src/visualization.py}, linia 491
   \item \ref{fig:price_n_10000} - \textit{src/visualization.py}, linia 491
   \item \ref{fig:strata_1} - \textit{src/visualization.py}, linia 495
+  \item \ref{fig:strata_2} - \textit{src/visualization.py}, linia 512
   \item \ref{fig:runtime_n1} - \textit{src/visualization.py}, linia 497
   \item \ref{fig:runtime_R10000} - \textit{src/visualization.py}, linia 498
   \item \ref{fig:seed1} - \textit{src/visualization.py}, linia 496
@@ -30,5 +34,9 @@ Wszystkie metody zostały zaimplementowane w języku Python. Pojawiające się w
   \item \ref{fig:seed4} - \textit{src/visualization.py}, linia 496
 \end{itemize}
 
-Tabele \ref{tab:summary_all_estimators} oraz \ref{tab:errors_all_estimators} zostały przygotowane (agregacja danych oraz formatowanie) w \textit{processing.py}. Dane powstały podczas symulacji przeprowadzonych w \textit{experiments.py} (tam znajdują się również funkcje czyszczące dane) na podstawie funkcji w pliku \textit{estimators.py} oraz pomocniczych w \textit{functions.py}. 
- 
+Tabele \ref{tab:summary_all_estimators} oraz \ref{tab:errors_all_estimators} zostały przygotowane (agregacja danych oraz formatowanie) w \textit{processing.py}. Dane przechowywane w \textit{results} powstały podczas symulacji przeprowadzonych w \textit{experiments.py} (tam znajdują się również funkcje czyszczące dane) na podstawie funkcji w pliku \textit{estimators.py} oraz pomocniczych w \textit{functions.py}. 
+
+\subsection{Użycie sztucznej inteligencji}
+
+Sztuczna inteligencja została wykorzystana przy tworzeniu kodu, rozwiązywaniu błędów oraz testowaniu jej wyników.
+
