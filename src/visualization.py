@@ -283,41 +283,64 @@ def strata_number_comparison_plot(estimators, fixed_R, fixed_n, sim_seed):
     plt.show()
     plt.close(fig)
 
-def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, option="R"):
+def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, barrier= None, option="R"):
     """
-    Generates a plot showing the runtime of each estimator as a function of R for a fixed n and seed.
+    Generates a plot showing the runtime of each estimator 
+    as a function of R for a fixed n and seed.
     """
     fig, ax = plt.subplots(figsize=(8, 5))
 
     if option=="R":
-        for name, est in estimators.items():
-            selected = est.loc[
-                (est["n"] == fixed_n) & (est["seed"] == sim_seed)
-            ].sort_values("R")
-
-            ax.plot(selected["R"], selected["runtime"], marker="o", label=name)
-            ax.set_title(f"Czas wykonania estymatorów MC dla n={fixed_n}")
-            ax.set_xlabel("Liczba symulacji (R)")
-
-
+        xcol = "R"
+        title_suffix = f"n={fixed_n}"
+        xlabel = "Liczba symulacji (R)"
+        skip_estimators = set()
     elif option=="n":
-        for name, est in estimators.items():
-            selected = est.loc[
-                (est["R"] == fixed_R) & (est["seed"] == sim_seed)
-            ].sort_values("n")
-
-            ax.plot(selected["n"], selected["runtime"], marker="o", label=name)
-            ax.set_title(f"Czas wykonania estymatorów MC dla R={fixed_R}")
-            ax.set_xlabel("Liczba kroków n")
+        xcol = "n"
+        title_suffix = f"R={fixed_R}"
+        xlabel = "Liczba kroków (n)"
+        skip_estimators = {"Control MC", "Antithetic MC"}
+    else:
+        raise ValueError("Invalid option. Must be 'R' or 'n'.")
 
 
+    for name, est in estimators.items():
+        if name in skip_estimators:
+            continue
+
+        mask = (est["seed"] == sim_seed)
+        if option == "R":
+            mask &= (est["n"] == fixed_n)
+        elif option == "n":
+            mask &= (est["R"] == fixed_R)
+
+        if barrier is not None:
+            if np.isinf(barrier):
+                mask &= np.isinf(est["C"])
+            else:
+                mask &= (est["C"] == barrier)
+        selected = est.loc[mask]
+        if selected.empty:
+            continue
+
+        grouped = (
+            selected.groupby(xcol, as_index=False)
+            .agg({"runtime": "mean"})
+            .sort_values(xcol))
+
+        ax.plot(grouped[xcol], grouped["runtime"], marker="o", label=name)
+    
+    barrier_note = f" (C = {barrier})" if barrier is not None else ""
+    ax.set_title(f"Czas wykonania estymatorów MC dla {title_suffix}{barrier_note}")
+    ax.set_xlabel(xlabel)
     ax.set_ylabel("Czas wykonania (sekundy)")
     ax.set_xscale("log")
     ax.legend()
     ax.grid(True, which="both")
     fig.tight_layout()
 
-    output_path = BASE_DIR / "plots" / f"runtime_analysis_{sim_seed}_{fixed_n}.png"
+    suffix = f"n{fixed_n}" if option == "R" else f"R{fixed_R}"
+    output_path = BASE_DIR / "plots" / f"runtime_analysis_{sim_seed}_{suffix}.png"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.show()
@@ -361,6 +384,8 @@ if __name__ == "__main__":
 
     black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1)
 
+    # Plotting 
+
     #price_vs_n_plot(estimators, fixed_R=fixed_R, sim_seed=sim_seed)
     #variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
     #variance_comparison_plot(estimators, sim_seed=sim_seed)
@@ -368,7 +393,6 @@ if __name__ == "__main__":
     #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=fixed_n, sim_seed=sim_seed)
     #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=10, sim_seed=sim_seed)
     #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=100, sim_seed=sim_seed)
-
     runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
     runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
 

@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Podsumowanie wyników dla wszystkich estymatorów przy n=1 i R=1000}
+    \label{tab:summary_all_estimators}
+    \adjustbox{max width=\textwidth}{%
+    \begin{tabular}{lrrrrrrr}
+\toprule
+Metoda estymacji & \begin{tabular}[t]{@{}r@{}}Estymowana \\ wartość\end{tabular} & \begin{tabular}[t]{@{}r@{}}Estymowana \\ wariancja\end{tabular} & SE & \begin{tabular}[t]{@{}r@{}}Dolna \\ granica 95\% CI\end{tabular} & \begin{tabular}[t]{@{}r@{}}Górna \\ granica 95\% CI\end{tabular} & \begin{tabular}[t]{@{}r@{}}Czas \\ wykonania\end{tabular} \\
+\midrule
+Crude Monte Carlo & 16.43 & 0.74 & 0.86 & 14.75 & 18.12 & 0.03 \\
+Antithetic Variates & 16.05 & 0.45 & 0.67 & 14.73 & 17.37 & 0.02 \\
+Control Variates & 16.18 & 0.24 & 0.49 & 15.21 & 17.14 & 0.03 \\
+Stratified Sampling & 16.35 & 0.51 & 0.72 & 14.94 & 17.75 & 0.18 \\
+Stratified Sampling Optimal & 16.41 & 0.31 & 0.56 & 15.31 & 17.51 & 0.20 \\
+\bottomrule
+\end{tabular}%
+    }
+    \end{table}
+    
