@@ -1,0 +1,38 @@
+\subsection{Analiza estymatorów dla $n>1$}
+
+W analizie dla n większego od 1 rozważamy wyłącznie Crude Monte Carlo oraz estymator Stratified z alokacją proporcjonalną i optymalną. 
+
+\subparagraph{Zależność estymowanej ceny od $n$}
+
+Parametr n w estymacjach odpowiada za liczbę punktów czasowych, które rozważamy w symulacji. Wykres \ref{fig:price_n_1000} pokazuje, że przy mniejszej liczbie replikacji symulacji R (tu $R=1000$) podział czasu na około 300 punktów czasowych daje najbliższe rezultaty przy opcji europejskiej, bez bariery, podczas gdy dla R=10000 na wykresie \ref{fig:price_n_10000} jest to 500 punktów czasowych. Punktem odniesienia jest dla nas C nieskończone, jako że znamy teoretyczną wartość ceny ze wzoru Blacka-Scholesa. 
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{price_vs_n_by_C_pl_17.png}
+    \caption{Estymowana cena względem liczby punktów n (timesteps) przy liczbie symulacji R = 1000}
+    \label{fig:price_n_1000}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\linewidth]{price_vs_n_by_C_pl_17_10000.png}
+    \caption{Estymowana cena względem liczby punktów n (timesteps) przy liczbie symulacji R = 10000}
+    \label{fig:price_n_10000}
+\end{figure}
+
+Wykresy pokazują również zachowanie estymowanej ceny w zależności od wielkości skończonego C: wartość C = 120 jest tak blisko K = 100, że jest łatwo osiągalne uderzenie w barierę, dla C = 140 dzieje się to rzadziej i w rezultacie cena jest dodatnia, przy C = 180 cena stabilizuje się na wyższym poziomie, między wartością ceny dla C bliskich K a osiąganą dla C nieskończonego. 
+
+Wnioskujemy, że zbyt duże zagęszczenie punktów czasowych pogarsza estymację, a przy tym zwiększa złożoność obliczeniową. 
+
+\subsection{Zależność estymacji metodą Stratified Sampling od liczby warstw (strata)}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{strata_number_comparison_17_10000_1.png}
+    \caption{Estymowana cena względem liczby strata liczbie symulacji R = 10000}
+    \label{fig:strata_1}
+\end{figure}
+
+Wykres \ref{fig:strata_1} prezentuje wpływ doboru liczby strata $m$ na wartość estymacji. W przypadku alokacji proporcjonalnej liczba ta nie ma szczególnego znaczenia, bo losowanie z każdego obszaru jest równie prawdopodobne i wyniki wraz z przedziałem ufności jest równomierny niezależnie od wielkości $m$. Zauważmy, że w pzypadku alokacji optymalnej wraz ze wzrostem liczby obszarów, na które dzielimy przestrzeń próbkowaną, maleje dokładność estymacji i zwiększa się szerokość przedziału ufności. Wynika to z faktu, że im więcej obszarów próbkowania (stratum) wydzielamy, tym mniej próbek przypada na obszar z budżetu. Powoduje to duże odchylenia standardowe między obszarami i gorsze estymowanie. Wybór małej liczby strata w eksperymentach $m=10$ jest uzasadnione - to jedna z wartości, dla których przedział ufności jest mniejszy i zapewnia większą prostotę obliczeniową. 
+

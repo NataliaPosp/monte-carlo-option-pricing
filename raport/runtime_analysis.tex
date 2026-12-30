@@ -1,0 +1,22 @@
+\subsection{Analiza czasu wykonania estymacji}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{runtime_analysis_17_n1.png}
+    \caption{Czas wykonania symulacji przy ustalonym n=1 w zależności od liczby symulacji R}
+    \label{fig:runtime_n1}
+\end{figure}
+
+Wykres \ref{fig:runtime_n1} przedstawia czas wykonania symulacji dla przypadku $n=1$ w zależności od liczby symulacji $R$. Czas ten jest porównywalny, wynoszący milisekundy, we wszystkich metodach estymacji dla R do $R=10000$, od którego czas zaczyna rosnąć, szybciej dla metod Stratified. Dla miliona powtórzeń eksperymentu różnica jest największa: Stratified w alokacji proporcjonalnej wymaga około 2.5 minut (ok. 150 s), a w alokacji optymalnej prawie 3 minut (ok. 172 s) do przeprowadzenia pełnej symulacji. Jest to znacząco dłuższy czas niż dla pozostałych metod, których czas wykonania jest na poziomie 18-20 sekund. 
+
+Duży koszt dla metod stratyfikujących sferycznych może wynikać z konieczności wielokrotnego obliczania iloczynu macierzy z wektorem przy tworzeniu ścieżki Browna, ponadto obliczania kwantyla z $\chi^2$, a przy alokacji optymalnej także dodatkowych obliczeń w próbie pilotażowej, by ustalić optymalną alokację próbek. To wskazuje na przewagę obliczeniową klasycznych metod względem stratyfikujących, mimo znaczącego obniżenia wariancji. 
+
+
+Wykres \ref{fig:runtime_R10000} przedstawia czas wykonania symulacji dla przypadku $R=10000$ w zależności od liczby badanych kroków czasowych $n$. Czas wykonywania symulacji jest najniższy dla Crude Monte Carlo na całym przedziale rozważanych n, ale dla każdej z metod estymacji rośnie w głównej mierze liniowo (z niedużym przyspieszeniem dla dużych n). Wskazuje to na większy koszt obliczeniowy wraz ze wzrostem liczby punktów czasowych, który wynika z faktu wykorzystania algorytmu Choleskiego. Wymaga on rozkładu - stworzenia macierzy coraz większego rozmiaru, a następnie wymnażania takowych przy tworzeniu ścieżki Browna, co zwiększa czas potrzebny na wykonanie symulacji.
+
+\begin{figure}[htbp]
+    \includegraphics[width=1.0\linewidth]{runtime_analysis_17_R10000.png}
+    \caption{Czas wykonania symulacji przy ustalonym R=10000 w zależności od liczby kroków n}
+    \label{fig:runtime_R10000}
+\end{figure}
+

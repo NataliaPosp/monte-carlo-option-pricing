@@ -1,0 +1,80 @@
+\section{Symulacje}
+
+Celem porównania działania estymatorów wykonamy symulacje w różnych konfiguracjach parametrów. 
+
+Ustalony zestaw parametrów w symulacjach to: 
+
+\begin{itemize}
+ \item r = 0.05
+ \item $\sigma^2 = 0.125$  
+ \item $T = 1$. 
+ \item $S(0) = 100$
+ \item $K = 100$.
+\end{itemize} 
+
+Estymujemy $I_{n, C}$ zdefiniowaną w \eqref{eq:i} dla estymatorów (zdefiniowanych w sekcji \ref{def_est}):
+
+\begin{itemize}
+    \item estymatora Crude Monte Carlo
+    \item estymatora Stratified z alokacją proporcjonalną i optymalną
+    \item estymatora antytetycznego (tylko dla $n=1$)
+    \item estymatora ze zmienną kontrolną (tylko dla $n=1$). 
+\end{itemize}
+
+
+Symulacje przeprowadzimy dla różnych wartości C (bariery), R (liczby symulacji) oraz n (wymiaru). Dla reprodukowalności rezultatów ustalamy w eksperymentach ziarno generatorów losowych. Wszystkie dane pozyskiwane są w wyniku symulacji przeprowadzonych w \textit{experiments.py} dostępnym w repozytorium. 
+
+
+\subsection{Analiza wszystkich estymatorów dla n = 1}
+
+Analizę rozpoczniemy od przypadku n=1 oraz braku bariery ($C=\infty$), co pozwala na uwzględnienie wszystkich estymatorów i przyrównanie rezultatów do równania Blacka-Scholesa. Tabela \ref{tab:summary_all_estimators} podsumowuje wyniki przy braku bariery oraz dla $n=1$, dzięki czemu możemu porównać wszystkie estymatory. 
+
+Należy mieć na uwadze, że tabele przedstawiają uśrednione wyniki dla 30 różnych, niezależnie losowanych ziaren generatora, czego celem było uniknięcie sytuacji, w której dla danej wartości seed wyniki są odstające od pozostałych. 
+
+Możemy zaobserwować, że Control Variates dał zdecydowanie najniższą wariancję w porównaniu do pozostałych estymatorów,przy jednoczesnym krótkim czasie wykonania. Dominuje na płaszczyźnie wariancji i koszcie czasowym, gdy przyjmiemy $n=1 \text{ oraz } R=1000$. Każdy estymator uzyskał niski błąd estymacji \ref{tab:errors_all_estimators}. 
+
+\input{summary_all_est_n1_R1000}
+
+\newpage
+
+\input{errors_all_est_n1_R1000}
+
+
+Wykres \ref{fig:comparison_17} przedstawia oczekiwane wartości wypłaty wraz z $95\%$ przedziałami ufności oraz błąd bezwzględny tych wartości dla każdego estymatora w zależności od liczby powtórzeń symulacji R. 
+Obserwujemy, że wszystkie estymatory osiągają zbieżność do wartości teoretycznej wynikającej z równania Blacka-Scholesa. Błędy bezwzględne także wskazują na znaczącą przewagę Control variates nad pozostałymi estymatorami.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{comparison_pl_17.png}
+    \caption{Wykresy porównujące oczekiwane wartości wypłaty (po lewej stronie) oraz błąd bezwzględny tej wartości dla wszystkich estymatorów (po prawej stronie); \textit{}}
+    \label{fig:comparison_17}
+\end{figure}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{variance_comparison_pl_17.png}
+    \caption{Wykres porównujący wariancje estymatorów w zależności od liczby symulacji w skali log-log}
+    \label{fig:var_17}
+\end{figure}
+
+Ten wynik potwierdza również wykres \ref{fig:var_17} ukazujący wariancję. Metoda ta wypada najlepiej w porównaniu do referencyjnie traktowanej metody Crude Monte Carlo. Można to wyjaśnić faktem, że metoda zmiennej kontrolnej redukuje wariancję dzięki wykorzystaniu ujemnej korelacji zmiennych. Naszą zmienną kontrolną jest $B(1)$ - ostatni krok ścieżki Browna - która zależy od całej ścieżki Browna, a więc jest z nią ściśle skorelowana, co ostatecznie pozwala na istotną redukcję wariancji. \newline
+Należy zauważyć, że metoda Stratified przy alokacji optymalnej również prezentuje bardzo dobre rezultaty. W eksperymencie przyjęliśmy liczbę warstw (strata) $m=10$, by móc porównywać wyniki i utrzymać stabilność przy małych R, ale przy większej liczbie powtórzeń symulacji możemy zwiększyć liczbę stratum i być może polepszyć wyniki. Wpływ liczby stratum zgłębimy w dalszej części raportu. 
+
+
+\newpage
+Rozważmy teraz dla n=1 różne wartości C - niską barierę $C=110$, wysoką barierę $C=140$ oraz jej brak dla $C=\infty$. 
+
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=1.0\linewidth]{variance_reduction_vs_cmc_by_C_pl_17.png}
+    \caption{Porównanie poziomu redukcji wariancji względem CMC}
+    \label{fig:var_red_17}
+\end{figure}
+
+Możemy zaobserwować, że dla braku bariery metoda zmiennej kontrolnej najlepiej redukuje wariancję względem CMC, osiągając redukcję blisko 70\%. Sytuacja zmienia się, gdy rozważamy opcję barierową ze skończoną wartością C, ponieważ pojawia się skokowa zmiana wartości wypłaty. Zaburzenie liniowości powoduje, że zmienna kontrolna i związana z nią liniowa korekta gwałtownie traci swoją skuteczność. Obrazuje to blisko zerowa redukcja wariancji przez estymator Control  MC przy $C=110$ i niski jej poziom wynoszący około 11\% dla $C=140$. Skokową zmianę wartości (ucięcie wypłaty do zera) dobrze estymuje Stratified Sampling w alokacji optymalnej, ponieważ "wyłapuje" największe odchylenia standardowe i alokuje więcej próbek tam, gdzie one występują. Dzięki temu lepiej estymuje wartości przy skończonej wartości parametru C niż przy pozostałych metodach, a przy tym znacząco (o niemalże 80\% dla C=110 - niskiej bariery) redukuje wariancję estymatora względem CMC. Warto zaznaczyć, że Stratified sampling część całkowitego budżetu oddaje na symulację pilotażową, podczas której dobiera optymalny rozkład budżetu. Oznacza to, że metody mają równe budżety i nie dajemy przewagi stratyfikacji przez powiększenie go o próbkę przeznaczoną na tę wstępną fazę.
+
+
+
+

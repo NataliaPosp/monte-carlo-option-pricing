@@ -1,0 +1,41 @@
+\section{Benchmark dla różnych wartości seed}\label{section:seeds}
+
+Eksperymenty zostały powtórzone dla 30 różnych wartości ziarna, które wprowadzone zostało dla utrzymania reprodukowalności. Głównym seedem wykorzystywanym był seed = 17, pozostałe zostały wygenerowane tak, by były między sobą niezależne. Taki zabieg daje realną możliwość porównywania wyników i ich istotności. 
+
+Poniżej przedstawione wykresy prezentują rozrzut wartości uzyskanych przez każdy estymator dla kilku wartości ziarna, przy różnych wartościach parametrów. 
+
+Pierwsze dwa wykresy porównują symulacje dla różnych ziaren, przeprowadzone z $R=1000$ oraz $R=10000$ replikacjami. Prezentowane dane potwierdzają wcześniejsze obserwacje, według których dla $R=1000$ przy opcji europejskiej najlepiej sprawdza się metoda Control Variate. Równie dobre rezultaty mamy dla metody stratyfikującej przy optymalnej alokacji, ale wiąże się ona z dużo większym kosztem czasowym. Rozrzut wartości przy większej liczbie symulacji się zmniejszył. 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{estimator_scatter_n1_R1000_Cinf.png}
+    \caption{Rozrzut estymowanej ceny opcji dla $C=\infty$, n=1, R=1000}
+    \label{fig:seed1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{estimator_scatter_n1_R10000_Cinf.png}
+    \caption{Rozrzut estymowanej ceny opcji dla $C=\infty$, $n=1$, $R=10000$}
+    \label{fig:seed2}
+\end{figure}
+
+Przy $C=110$ i $C=140$ - opcji barierowej, dyskretnej up-and-out - mamy mniejszy rozrzut dla niskiej bariery poza metodą Stratified Optimal. Ma ona jednocześnie punkty bardzo ściśle skupione na jednym obszarze i najwięcej wartości odstających spośród wszystkich estymatorów, co powoduje jej warstwowy charakter i możliwość pojawiania się np. "rzadkich" warstw przy podziale budżetu. Dla wysokiej bariery mamy dużo lepsze zachowanie metody stratyfikacji z alokacją optymalną, która jest dużo bardziej zwarta, ale wszystkie metody stabilizują się na zbliżonej wartości średniej. 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{estimator_scatter_n1_R1000_C110.png}
+    \caption{Rozrzut estymowanej ceny opcji dla $C=110$, $n=1$, $R=1000$}
+    \label{fig:seed3}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{estimator_scatter_n1_R1000_C140.png}
+    \caption{Rozrzut estymowanej ceny opcji dla $C=140$, $n=1$, $R=1000$}
+    \label{fig:seed4}
+\end{figure}
+
+
+
+

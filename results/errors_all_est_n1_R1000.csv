@@ -1,6 +1,6 @@
 ,error
-Crude Monte Carlo,0.1699947554208947
-Antithetic Variates,0.21513827586653278
-Control Variates,0.0864984565809408
-Stratified Sampling,0.0861156534347991
-Stratified Sampling Optimal,0.1463906325814719
+Crude Monte Carlo,0.030271480398251782
+Antithetic Variates,0.03884269092950632
+Control Variates,0.04797593295194247
+Stratified Sampling,0.03883097360659704
+Stratified Sampling Optimal,0.039898237837661554

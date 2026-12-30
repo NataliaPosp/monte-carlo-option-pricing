@@ -1,0 +1,426 @@
+\section{Wstęp}
+
+\subsection{Cel projektu}
+
+Celem projektu jest analiza porównawcza różnych metod redukcji wariancji w estymowaniu wartości oczekiwanej wypłaty w opcjach europejskiej i egzotycznej (dyskretnej opcji kupna z barierą wyłączającą typu up-and-out). W porównaniu zostanie uwzględnione 5 estymatorów: 
+
+\begin{itemize}
+  \item Crude Monte Carlo
+  \item Zmienne antytetyczne
+  \item Zmienna kontrolna
+  \item Stratified Sampling w wersji proporcjonalnej 
+  \item Stratified Sampling w wersji optymalnej.
+\end{itemize}
+
+Rozważone zostaną takie aspekty jak skuteczność redukcji wariancji, złożoność obliczeniowa, a także zbieżność rozwiązania w zależności od liczby symulacji. Wyniki częściowo zostaną skonfrontowane z modelem Blacka-Scholesa, który pozwoli określić poprawność symulacji względem rzeczywistych wartości. 
+
+\subsection{Struktura projektu}
+
+Projekt składa się z dwóch głównych warstw:
+
+\begin{itemize}
+ \item merytorycznej, w której przybliżone zostaną wykorzystane narzędzia matematyczne 
+ \item implementacyjnej, która pozwala na przeprowadzenie symulacji i jest dostępna w postaci \href{https://github.com/NataliaPosp/monte-carlo-option-pricing}{repozytorium na platformie GitHub}. 
+\end{itemize}
+
+Poniższy raport powstał celem analizy otrzymanych w wyniku symulacji rezultatów, prezentacji obserwacji i wniosków w kontekście rozważanego problemu. 
+
+\newpage
+\section{Wprowadzenie teoretyczne}
+
+\subsection{Ruchy Browna}
+
+W rozważanym problemie będziemy wykorzystywać \textbf{ruchy Browna}, czyli proces stochastyczny $B = (B(t))_{t \leq T}$ spełniający następujące własności: 
+$B(t_0) = 0$ w $t_0 = 0$, i dla każdego
+$0 \leq t_1 < \cdots < t_n \leq T$, wektor
+$(B(t_1), \ldots, B(t_n))$ to zmienna losowa z wielowymiarowego rozkładu normalnego $\mathcal{N}(0, \Sigma)$ z macierzą kowariancji zdefiniowaną jako: 
+
+\[
+\Sigma(i,j) = \operatorname{Cov}(B(t_i), B(t_j))
+= \min(t_i,t_j), \quad i,j = 1,\ldots,n.
+\]
+
+W projekcie przyjmujemy czas $T = 1$ i równomiernie rozłożone punkty czasowe (timepoints)
+
+\[
+(t_1,t_2,\ldots,t_n)
+=
+\left(
+\frac{1}{n},
+\frac{2}{n},
+\ldots,
+1
+\right).
+\]
+
+
+
+\subsection{Przedstawienie problemu i omówienie parametrów}
+
+W celu przedstawienia problemu musimy wprowadzić pojęcie \textbf{geometrycznego ruchu Browna}, $\operatorname{GBM}(\mu,\sigma)$, które definiujemy jako: 
+
+\begin{equation}
+S(t) = S(0)\exp\left(
+\left(r-\frac{\sigma^2}{2}\right)t+\sigma B(t)
+\right),
+\quad 0 \leq t \leq T.
+\label{eq:s}
+\end{equation}
+
+gdzie $B(t)$ ($0 \leq t \leq T$) to ruch Browna.
+
+Za pomocą tak zdefiniowanego GBM możemy modelować ewolucję instrumentów finansowych (akcji, aktywów). $S$ jest rozwiązaniem stochastycznego równania różniczkowego (SDE) w intepretacji Itô.  
+
+Parametry, które uwzględniamy w tej definicji to: 
+
+\begin{itemize}
+ \item r - stopa procentowa (ang. interest rate), czyli koszt kapitału albo inaczej cena, jaka przysługuje posiadaczowi kapitału z racji udostępnienia go innym na określony czas \cite{interest_rate}
+ \item $\sigma$ - zmienność (ang. volatility), czyli poziom wahań cen instrumentu finansowego w czasie, zazwyczaj mierzony odchyleniem standardowym logarytmicznych stóp zwrotu \cite{volatility}
+ \item T - czas życia opcji, zazwyczaj w latach; w projekcie T = 1. 
+ \item $S(0)$ - początkowa cena instrumentu bazowego.
+
+\end{itemize} 
+
+
+Często podczas obliczeń cen opcji parametry te są znane, zatem można przeprowadzać obliczenia dla 
+ $\operatorname{GBM}(r,\sigma)$.
+
+Zwróćmy uwagę, że 
+\[
+\mu^* = r-\frac{\sigma^2}{2}.
+\]
+$\mu^* $ to tzw. parametr dryfu w modelu ceny instrumentu bazowego (ang. drift rate), który opisuje szybkość zmian średniej wartości losowego procesu stochastycznego. \cite{drift}
+
+Wtedy możemy rozważać
+
+\begin{equation}
+S(t) = S(0)\exp\left(\mu^*t+\sigma B(t)\right),
+\quad 0 \leq t \leq T.
+\label{eq:s2}
+\end{equation}
+
+W projekcie zajmujemy się problemem estymacji opcji, która z definicji 
+jest pochodnym instrumentem finansowym, które dają prawo do kupna i sprzedaży aktywów bazowych po ustalonej cenie i w określonym czasie. Dokładniej rozważamy \textbf{opcje call}, czyli opcje kupna, które dają kupującemu prawo zakupu produktu bazowego po ustalonej cenie, aktualną aż do daty wygaśnięcia. \cite{opcja} 
+
+Będziemy estymować opcje typu call z ceną daną wzorem
+
+\begin{equation}
+A_{n,C} =
+\begin{cases}
+e^{-r}(S(1)-K)_+, & \text{jeżeli } S\left(\frac{i}{n}\right)<C
+\quad \forall i\in\{1,2,\ldots,n\},\\[6pt]
+0, & \text{w przeciwnym przypadku}
+\label{eq:a}
+\end{cases}
+\end{equation}
+
+gdzie S(t) jest zdefiniowane w \eqref{eq:s2} i następnie 
+
+\begin{equation}
+    I_{n, C} = E[A_{n,C}]
+\label{eq:i}
+\end{equation}
+
+
+Parametry w definicji we wzorze ceny to (poza tymi, które były niezbędne do zdefiniowania $S$): 
+
+\begin{itemize}
+    \item $r$ -- stopa procentowa (ang. interest rate).
+    \item $K$ -- cena wykonania (ang. strike price), czyli ustalona kwota, po której nabywca opcji ma prawo kupić instrument bazowy.
+    \item $C$ -- poziom bariery (ang. barrier level), której osiągnięcie lub przekroczenie w jednym z monitorowanych momentów powoduje wygaśnięcie opcji.
+    \item $n$ -- liczba kroków czasowych, na które podzielony jest okres życia opcji.
+\end{itemize}
+
+Wartość $C= \infty$ daje nam opcję europejską typu call, której realizacja może nastąpić tylko w terminie wygaśnięcia opcji. Natomiast dla skończonej wartości bariery rozważamy zdyskretyzowaną opcję egzotyczną barierową up-and-out typu call. W tym przypadku opcja może wygasnąć również przed terminem wygaśnięcia, jeśli wcześniej osiągnie wartość $C$, czyli "dotknie" ustalonej bariery. \cite{inzynieria}
+
+
+\subsection{Definicje estymatorów} \label{def_est}
+
+Projekt skupia się na omówieniu sposobów na redukcję wariancji w estymacjach za pomocą metod Monte Carlo. W tym paragrafie wprowadzimy wzory, które wykorzystujemy w każdej z nich.  
+
+Wszędzie R będzie oznaczało liczbę symulacji. 
+
+\subparagraph{Crude Monte Carlo}
+
+Wzór na estymator i wariancję estymatora: 
+
+\[
+\hat{Y}_R^{\mathrm{CMC}}
+=
+\frac{1}{R}\sum_{j=1}^{R}Y_j,
+\qquad
+\operatorname{Var}(\hat{Y}_R^{\mathrm{CMC}})
+=
+\frac{\operatorname{Var}Y}{R}.
+\]
+
+Estymator CMC będzie podstawą do analizy redukcji wariancji przy rozważaniu pozostałych estymatorów.
+
+\subparagraph{Zmienne Antytetyczne}
+
+Dla \(R\) parzystego funkcja tworzy \(M=R/2\) par wypłat \(Y_j, Y_j^{\mathrm{ant}}\), uzyskanych z przeciwnych wektorów losowych pochodzących z rozkładu normalnego $\mathcal{N}(0,1)$. Średnią wypłat w \(j\)-tej parze oznaczmy przez
+\[
+\overline{Y}_j = \frac{Y_j+Y_j^{\mathrm{ant}}}{2}.
+\]
+
+
+\[
+Z_j = (Z_{j,1},\ldots,Z_{j,n})^T,
+\qquad
+Z_{j,i} \overset{iid}{\sim} \mathcal{N}(0,1).
+\]
+
+Dla każdego wektora definiujemy zmienną o przeciwnym znaku. 
+
+\[
+Z_j^{\mathrm{ant}} = -Z_j.
+\]
+
+Z wykorzystaniem dekompozycji Choleskiego macierzy kowariancji $\Sigma$, która daje nam macierz A (spełniającą $AA^T = \Sigma$) otrzymujemy ścieżki Browna:
+
+\[
+B_j = AZ_j,
+\qquad
+B_j^{\mathrm{ant}} = A Z_j^{\mathrm{ant}} = -AZ_j.
+\]
+
+Na ich podstawie wyznaczamy odpowiadające im ścieżki geometrycznego ruchu Browna:
+
+\[
+S_j(t)
+=
+S(0)\exp\left(\mu^*t+\sigma B_j(t)\right),
+\]
+
+\[
+S_j^{\mathrm{ant}}(t)
+=
+S(0)\exp\left(\mu^*t+\sigma B_j^{\mathrm{ant}}(t)\right).
+\]
+
+Niech $(Y_j)$ oraz $(Y_j^{\mathrm{ant}})$ oznaczają wypłaty z opcji barierowej obliczone na podstawie odpowiednich ścieżek. Estymator dla zmiennych antytetycznych definiujemy jako:
+
+\[
+\hat A_R^{\mathrm{ant}}
+=
+\frac{1}{R}
+\sum_{j=1}^{R/2}
+\left(Y_j+Y_j^{\mathrm{ant}}\right).
+\]
+
+Wariancja estymatora to: 
+
+\[
+\operatorname{Var}(\hat A_R^{\mathrm{ant}})
+=
+\frac{\operatorname{Var}(Y)}{R}(1+\rho),
+\]
+
+gdzie
+
+\[
+\rho = \operatorname{Corr}(Y,Y^{\mathrm{ant}}).
+\]
+
+
+\subparagraph{Zmienna kontrolna}
+
+
+Niech \(Y=B(1)\) będzie zmienną kontrolną — końcową wartością symulowanego ruchu Browna. Ponieważ \(\mathbb{E}[Y]=0\) mamy:
+
+\[
+\widehat{\beta}
+= \frac{\widehat{\operatorname{Cov}}(X,Y)}
+       {\widehat{\operatorname{Var}}(Y)},
+\qquad
+X_i^{*}=X_i-\widehat{\beta}Y_i,
+\]
+
+\[
+\widehat{V}_{\mathrm{CV}}
+= \frac{1}{R}\sum_{i=1}^{R}X_i^{*}.
+\]
+
+Estymacja wariancji ma postać:
+
+\[
+\widehat{\operatorname{Var}}(\widehat{V}_{\mathrm{CV}})
+= \frac{s_X^2}{R}(1-\widehat{\rho}^{\,2}),
+\]
+
+gdzie \(\widehat{\rho}\) to empiryczna korelacja między wypłatą a zmienną kontrolną.
+
+\subparagraph{Stratified Sampling - alokacja proporcjonalna}
+
+Dla \(m\) warstw (strata) każda ma \(R_i=R/m\) obserwacji. Jeśli \(\overline{X}_i\) i \(s_i^2\) oznaczają średnią i wariancję wypłat w warstwie \(i\), to:
+
+\[
+\widehat{V}_{\mathrm{str}}
+= \frac{1}{m}\sum_{i=1}^{m}\overline{X}_i,
+\qquad
+\widehat{\operatorname{Var}}(\widehat{V}_{\mathrm{str}})
+= \frac{1}{m^2}\sum_{i=1}^{m}\frac{s_i^2}{R_i}.
+\]
+
+\subparagraph{Stratified Sampling - alokacja optymalna}
+
+Metoda wyznacza alokację próbek na podstawie odchyleń standardowych z próby pilotażowej — w przybliżeniu proporcjonalnie do nich, z minimum dwóch próbek na warstwę.
+
+Rozważamy $m$ warstw (strata), przy założeniu, że $R\ge 4m$, by zapewnić parzystość próby pilotażowej i głównej. Dzielimy budżet na próbę pilotażową i główną, przy czym ustalamy wielkość próby pilotażowej na 10\% całego budżetu. \newline
+
+Rozważamy n punktów czasowych $t_j=\frac{jT}{n},\qquad j=1,\ldots,n$.
+W projekcie \(T=1\), więc \(t_j=j/n\). \newline
+
+Niech $\Sigma(i,j)=\min(t_i,t_j), \Sigma=\mathbf A\mathbf A^{\mathsf T},$
+gdzie \(\mathbf A\) jest dolnotrójkątną macierzą z rozkładu Cholesky'ego.
+
+\paragraph{Losowanie z warstwy}
+Dla warstwy \(i\in\{1,\ldots,m\}\) losujemy
+\[
+\xi=(\xi_1,\ldots,\xi_n)^{\mathsf T},
+\qquad \xi_j\overset{\mathrm{i.i.d.}}{\sim}\mathcal N(0,1),
+\qquad
+X=\frac{\xi}{\|\xi\|}.
+\]
+Następnie losujemy \(U\sim\mathcal U(0,1)\) i wyznaczamy
+\[
+D^2=F^{-1}_{\chi_n^2}\!\left(\frac{i-1}{m}+\frac{U}{m}\right),
+\qquad
+Z=DX,
+\qquad
+B_i=\mathbf A Z.
+\]
+Wektor \(B_i\) jest próbą ruchu Browna z \(i\)-tej warstwy.
+
+Dla \(j=1,\ldots,n\) symulujemy
+\[
+S(t_j)=S(0)\exp\!\left(\mu^*t_j+\sigma B_i(j)\right),
+\qquad
+\mu^*=r-\frac{\sigma^2}{2}.
+\]
+Odpowiadająca jej wypłata wynosi
+\[
+A_{n,C}=
+\begin{cases}
+e^{-rT}\bigl(S(T)-K\bigr)_+,
+& \text{gdy } S(t_j)<C \text{ dla każdego } j=1,\ldots,n,\\
+0, & \text{w przeciwnym razie},
+\end{cases}
+\qquad
+I_{n,C}=\mathbb E[A_{n,C}].
+\]
+
+\paragraph{Próba pilotażowa}
+Dla każdej warstwy \(i\) generujemy \(R_i'\) wypłat pilotażowych
+\(A_{i,1}',\ldots,A_{i,R_i'}'\) i obliczamy ich odchylenie standardowe
+\[
+s_i=
+\sqrt{\frac{1}{R_i'-1}
+\sum_{k=1}^{R_i'}
+\left(A_{i,k}'-\overline A_i'\right)^2},
+\qquad
+\overline A_i'=\frac{1}{R_i'}\sum_{k=1}^{R_i'}A_{i,k}'.
+\]
+Liczebność próby pilotażowej w algorytmie jest określana przez
+\[
+R_{\mathrm{pilot}}^{\mathrm{raw}}
+=\max\!\left(2m,\operatorname{round}(0.1R)\right),
+\qquad
+R_i'=
+\max\!\left(2,
+\left\lfloor\frac{R_{\mathrm{pilot}}^{\mathrm{raw}}}{m}\right\rfloor
+\right),
+\qquad
+R_{\mathrm{pilot}}=mR_i'.
+\]
+Pozostały budżet to \(R_{\mathrm{main}}=R-R_{\mathrm{pilot}}\).
+
+\paragraph{Optymalna alokacja}
+Każdej warstwie przydzielamy najpierw po dwie próby. Pozostałe
+\[
+M=R_{\mathrm{main}}-2m
+\]
+prób rozdzielamy proporcjonalnie do odchyleń \(s_i\). Przed zaokrągleniem
+przydział dla warstwy \(i\) wynosi
+\[
+q_i=M\frac{s_i}{\sum_{\ell=1}^{m}s_\ell}.
+\]
+Zatem \(R_i=2+\lfloor q_i\rfloor\), a próbki pozostałe po zaokrągleniu
+przydzielamy warstwom o największych częściach ułamkowych
+\(q_i-\lfloor q_i\rfloor\), tak aby
+\[
+\sum_{i=1}^{m}R_i=R_{\mathrm{main}}.
+\]
+Jeśli \(\sum_{\ell=1}^{m}s_\ell=0\), pozostałe próbki są rozdzielane
+możliwie równomiernie.
+
+\paragraph{Estymator}
+Po wygenerowaniu \(R_i\) wypłat \(A_{i,1},\ldots,A_{i,R_i}\) w warstwie
+\(i\), obliczamy
+\[
+\overline A_i=\frac{1}{R_i}\sum_{k=1}^{R_i}A_{i,k},
+\qquad
+s_{i,\mathrm{main}}^2=
+\frac{1}{R_i-1}\sum_{k=1}^{R_i}
+\left(A_{i,k}-\overline A_i\right)^2.
+\]
+Estymator ceny oraz jego estymowana wariancja są równe
+\[
+\widehat I_{n,C}
+=\frac{1}{m}\sum_{i=1}^{m}\overline A_i,
+\qquad
+\widehat{\operatorname{Var}}(\widehat I_{n,C})
+=\frac{1}{m^2}\sum_{i=1}^{m}\frac{s_{i,\mathrm{main}}^2}{R_i}.
+\]
+
+
+
+Mamy też wzór na prawdopodobieństwo znalezienia się wartości prawdziwej w przedziale ufności (tym samym sposób jego określenia, uniwersalny dla każdego estymatora. 
+
+\[
+\mathbb{P}\left(
+\hat{Y}_R
+-
+z_{1-\alpha/2}
+\sqrt{\operatorname{Var}(\hat{Y}_R)}
+\leq I \leq
+\hat{Y}_R
++
+z_{1-\alpha/2}
+\sqrt{\operatorname{Var}(\hat{Y}_R)}
+\right)
+\approx 1-\alpha.
+\]
+
+\[
+\mathbb{P}\left(
+\hat{Y}_R
+-
+z_{1-\alpha/2}\frac{\sigma_Y}{\sqrt{R}}
+\leq I \leq
+\hat{Y}_R
++
+z_{1-\alpha/2}\frac{\sigma_Y}{\sqrt{R}}
+\right)
+\approx 1-\alpha.
+\]
+
+Pojawiający się we wzorze $z_{1-\alpha/2}$ to kwantyl z rozkładu normalnego, $\sigma_Y$ - odchylenie standardowe estymatora Y (pierwiastek z wariancji). 
+
+\subsection{Model Blacka-Scholesa}
+
+Model Blacka-Scholesa to matematyczny model rynku opisujący dynamikę cen instrumentów finansowych w czasie, służący do wyceny instrumentów pochodnych. \cite{black-scholes} \newline
+W przypadku wyceny opcji europejskich (czyli dla $C=\infty$) sprowadza się to do wzoru Blacka-Scholesa, który pozwala na wycenę dokładnej wartości $E[(A_{1,\infty}-K)_+] = E[(S(1) - K)_+]$. \newline
+Ma on postać:
+
+\[
+E[(S(1) - K)_+] = S(0) \Phi(d_1) - Ke^{-r}\Phi(d_2)
+\label{eq:blackscholes}
+\]
+
+gdzie $\Phi$ to gęstość rozkładu normalnego $\mathcal{N}(0,1)$, pozostałe oznaczenia jak wyżej, a 
+
+\[d_1 = \frac{1}{\sigma}\left[\text{log}\left(\frac{S(0)}{K}\right) + r + \frac{\sigma^2}{2}\right] 
+\qquad
+d_2 = d_1 - \sigma.\]
+

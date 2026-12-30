@@ -1,0 +1,69 @@
+\documentclass{article}
+\usepackage{graphicx} 
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,  
+    breaklines=true,             
+    breakatwhitespace=true, 
+    frame=lines,                 
+    backgroundcolor=\color{gray!8}, 
+    keywordstyle=\color{violet},   
+    stringstyle=\color{purple},
+    commentstyle=\color{gray},
+    keepspaces=true,             
+    showstringspaces=false,
+    extendedchars=true,
+    literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l{}}}1 {ń}{{\'n}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.z}}1
+             {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L{}}}1 {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.Z}}1
+}
+\usepackage{csquotes}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage[
+backend=biber,
+style=numeric,
+sorting=none
+]{biblatex}
+\usepackage[hidelinks]{hyperref}
+\addbibresource{bibliography.bib} 
+\usepackage{amsmath}
+\numberwithin{equation}{section} % Automatically formats equations as (Section.Number)
+\usepackage[a4paper, margin=3.4cm]{geometry}
+\nocite{*}
+
+
+\title{Symulacje Monte Carlo i metody redukcji wariancji estymatora w wycenie opcji finansowych}
+\author{Natalia Pospiech}
+\date{Grudzień 2026}
+\renewcommand{\contentsname}{Spis treści}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\AtBeginDocument{\renewcommand{\figurename}{Wykres}}
+
+
+\newpage
+\tableofcontents
+
+\include{wstep}
+\include{symulacje_n1}
+\include{symulacje_wielen}
+\include{runtime_analysis}
+\include{seed_benchmark}
+\include{wnioski}
+
+
+\printbibliography[heading = bibintoc]
+
+\end{document}

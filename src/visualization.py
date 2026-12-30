@@ -55,6 +55,108 @@ def estimator_comparison_plot(estimators, sim_seed):
     plt.show()
     plt.close(fig)
 
+def estimator_scatter_plot(estimators, fixed_n=1, fixed_R=1000, barrier=np.inf, sim_seed=None):
+    """
+    Scatter plot of estimated option values for all estimators.
+
+    Each point represents one seed for the fixed n, R and barrier configuration.
+    """
+    fig, ax = plt.subplots(figsize=(12, 6))
+    rng = np.random.default_rng(17)
+    means = []
+
+    if fixed_n == 1: 
+        estimators = {
+            "Crude MC" : estimators["Crude MC"],
+            "Antithetic MC" : estimators["Antithetic MC"],
+            "Control MC" : estimators["Control MC"],
+            "Stratified Proportional" : estimators["Stratified Proportional"],
+            "Stratified Optimal" : estimators["Stratified Optimal"]
+        }
+    else:
+        estimators = {
+            "Crude MC" : estimators["Crude MC"],
+            "Stratified Proportional" : estimators["Stratified Proportional"],
+            "Stratified Optimal" : estimators["Stratified Optimal"]
+        }
+
+    for position, (name, est) in enumerate(estimators.items(), start=1):
+        mask = (est["n"] == fixed_n) & (est["R"] == fixed_R)
+        if np.isinf(barrier):
+            mask &= np.isinf(est["C"])
+        else:
+            mask &= (est["C"] == barrier)
+        if sim_seed is not None:
+            mask &= (est["seed"] == sim_seed)
+
+        selected = est.loc[mask, ["seed", "estimate"]].drop_duplicates(
+            subset=["seed"], keep="last"
+        )
+        if selected.empty:
+            continue
+
+        values = selected["estimate"].to_numpy(dtype=float)
+        jitter = rng.uniform(-0.12, 0.12, size=len(values))
+        ax.scatter(
+            position + jitter,
+            values,
+            s=35,
+            alpha=0.7,
+            edgecolors="white",
+            linewidths=0.4,
+            label=name,
+        )
+        mean_value = np.mean(values)
+        means.append(mean_value)
+        ax.scatter(
+            position,
+            mean_value,
+            marker="D",
+            s=70,
+            color="black",
+            zorder=4,
+            label="Średnia estymatora" if len(means) == 1 else None,
+        )
+
+    if len(means) == 0:
+        raise ValueError(
+            f"No estimator results for n={fixed_n}, R={fixed_R}, C={barrier}. "
+            "Run the corresponding experiments first."
+        )
+
+    positions = np.arange(1, len(estimators) + 1)
+    ax.set_xticks(positions)
+    ax.set_xticklabels(list(estimators.keys()), rotation=20, ha="right")
+
+    if np.isinf(barrier):
+        ax.axhline(
+            y=black_scholes_value,
+            color="red",
+            linestyle="--",
+            linewidth=1.5,
+            label="Black-Scholes",
+        )
+
+    barrier_label = "∞" if np.isposinf(barrier) else f"{barrier:g}"
+    seed_suffix = f", seed={sim_seed}" if sim_seed is not None else ""
+    ax.set_title(
+        f"Rozrzut estymowanych wartości opcji\n"
+        f"C={barrier_label}, n={fixed_n}, R={fixed_R}{seed_suffix}"
+    )
+    ax.set_ylabel("Estymowana cena opcji")
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend(title="Metoda / średnia", loc="best")
+    fig.tight_layout()
+
+    output_path = BASE_DIR / "plots" / (
+        f"estimator_scatter_n{fixed_n}_R{fixed_R}_"
+        f"C{'inf' if np.isposinf(barrier) else f'{barrier:g}'}.png"
+    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
+
 def variance_comparison_plot(estimators, sim_seed):
     """
     Generates a plot showing the estimated variance of each estimator as a function of R for n=1 and C=inf.
@@ -387,13 +489,12 @@ if __name__ == "__main__":
     # Plotting 
 
     #price_vs_n_plot(estimators, fixed_R=fixed_R, sim_seed=sim_seed)
-    #variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
+    #variance_reduction_plot(estimators, fixed_n=1, fixed_R=10000, sim_seed=941373886)
     #variance_comparison_plot(estimators, sim_seed=sim_seed)
     #estimator_comparison_plot(estimators, sim_seed=sim_seed)
     #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=fixed_n, sim_seed=sim_seed)
-    #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=10, sim_seed=sim_seed)
-    #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=100, sim_seed=sim_seed)
-    runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
-    runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
+    #estimator_scatter_plot(estimators, fixed_n=1, fixed_R=1000, barrier=np.inf)
+    #runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
+    #runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
 
 

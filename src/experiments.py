@@ -19,7 +19,7 @@ RESULT_KEY_COLUMNS = ['seed', 'n', 'C', 'R']
 master_seed = 17
 ss = np.random.SeedSequence(master_seed)
 child_seeds = ss.spawn(10)  # Spawns 10 independent RNG states
-
+child_seeds_30 = ss.spawn(30)  # Spawns 30 independent RNG states
 
 def deduplicate_results(results):
     """Keep only the latest row for each estimator run configuration."""
@@ -174,45 +174,56 @@ if __name__ == "__main__":
 
     experiments_setting()
 
-    # for i, child_seed in enumerate(child_seeds):
+    for i, child_seed in enumerate(child_seeds):
 
-    #     seed = int(child_seed.generate_state(1)[0])
+        seed = int(child_seed.generate_state(1)[0])
 
-    #     # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
+        # Experiment for C = np.inf (no barrier), different values of n and R = 1000 production replications 
 
-    #     for n in range(1, 1000, 100):
-    #         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=seed)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 1000, seed=seed)
 
-    #     # Experiment for C = 110 (low barrier), different values of n and R = 1000 production replications 
+        # Experiment for C = 110 (low barrier), different values of n and R = 1000 production replications 
 
-    #     for n in range(1, 1000, 100):
-    #         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=seed)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = n, R = 1000, seed=seed)
 
-    #     # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
+        # Experiment for C = 140 (high barrier), different values of n and R = 1000 production replications 
 
-    #     for n in range(1, 1000, 100):
-    #         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=seed)
+        for n in range(1, 1000, 100):
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = n, R = 1000, seed=seed)
 
-    #     # Experiment for C = np.inf, n = 1 and different R - production replication
+        # Experiment for C = np.inf, n = 1 and different R - production replication
         
-    #     for C in [np.inf, 140, 110]:
-    #         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=seed)
+        for C in [np.inf, 140, 110]:
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = C, n = 1, R = 1000, seed=seed)
 
-    #     for R in [5000, 10000, 100000, 1000000]:
-    #         experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=seed)
+        for R in [5000, 10000, 100000, 1000000]:
+            experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = R, seed=seed)
 
 
-    #    print("Conducting experiments completed.")
+    for n in range(100, 1000, 200):
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 10000, seed=17)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 120, n = n, R = 10000, seed=17)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 180, n = n, R = 10000, seed=17)
 
-    # for n in range(100, 1000, 200):
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 10000, seed=17)
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 120, n = n, R = 10000, seed=17)
-    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 180, n = n, R = 10000, seed=17)
+    strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 10000, seed=17)
+    strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 10, R = 10000, seed=17)
+    strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 100, R = 10000, seed=17)
 
-    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 10000, seed=17)
-    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 10, R = 10000, seed=17)
-    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 100, R = 10000, seed=17)
-    # print("Conducting experiments completed.")
+    for i, child_seed in enumerate(child_seeds_30):
+        
+        seed = int(child_seed.generate_state(1)[0])
+
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 1000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = 1, R = 1000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = 1, R = 1000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 10000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 10000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 110, n = 1, R = 10000, seed=seed)
+        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 140, n = 1, R = 10000, seed=seed)
+
+    print("Conducting experiments completed.")
 
 
 

@@ -1,0 +1,34 @@
+\section{Wnioski}
+
+Porównanie różnych metod estymacji opcji finansowych pozwala stwierdzić, że w zależności od parametrów, które definiują własności szacowanych wartości, inne estymatory będą słusznym wyborem. 
+
+Dla opcji europejskich najlepiej wypadła metoda Control variate ze zmienną kontrolną $B(1)$. Metoda ta wykorzystuje silnie ujemną korelację zmiennych, która pozwala na znaczącą redukcję wariancji przy niskim koszcie czasowym obliczeń oraz relatywnie niedużym błędzie w stosunku do prawdziwej wartości znanej ze wzoru Blacka-Scholesa. 
+
+Metoda ta - mimo dobrych rezultatów - ma swoje ograniczenia. Jej skuteczność znacząco spada dla zmiany opcji finansowej na opcję barierową (discrete up-and-out), gdy bariera ma wartość skończoną. Pojawiająca się nieliniowość sprawia, że metoda przestaje skutecznie redukować wariancję estymatora względem CMC. 
+Przy barierowych opcjach lepiej sprawdza się Stratified Sampling, chociaż generuje koszt czasowy. Lepiej potrafi on obsłużyć skrajne 
+
+
+
+
+
+\subsection{Referencje do kodu}
+
+Wszystkie metody zostały zaimplementowane w języku Python. Pojawiające się w raporcie wizualizacje są wywoływane w następujących liniach kodu (z odpowiednimi wartościami parametrów dla danego wykresu): 
+
+\begin{itemize}
+  \item \ref{fig:comparison_17} - \textit{src/visualization.py}, linia 494
+  \item \ref{fig:var_17} - \textit{src/visualization.py}, linia 493
+  \item \ref{fig:var_red_17} - \textit{src/visualization.py}, linia 492
+  \item \ref{fig:price_n_1000} - \textit{src/visualization.py}, linia 491
+  \item \ref{fig:price_n_10000} - \textit{src/visualization.py}, linia 491
+  \item \ref{fig:strata_1} - \textit{src/visualization.py}, linia 495
+  \item \ref{fig:runtime_n1} - \textit{src/visualization.py}, linia 497
+  \item \ref{fig:runtime_R10000} - \textit{src/visualization.py}, linia 498
+  \item \ref{fig:seed1} - \textit{src/visualization.py}, linia 496
+  \item \ref{fig:seed2} - \textit{src/visualization.py}, linia 496
+  \item \ref{fig:seed3} - \textit{src/visualization.py}, linia 496
+  \item \ref{fig:seed4} - \textit{src/visualization.py}, linia 496
+\end{itemize}
+
+Tabele \ref{tab:summary_all_estimators} oraz \ref{tab:errors_all_estimators} zostały przygotowane (agregacja danych oraz formatowanie) w \textit{processing.py}. Dane powstały podczas symulacji przeprowadzonych w \textit{experiments.py} (tam znajdują się również funkcje czyszczące dane) na podstawie funkcji w pliku \textit{estimators.py} oraz pomocniczych w \textit{functions.py}. 
+ 
