@@ -6,9 +6,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy 
 import tqdm
-import pandas as pd
 
-from functions import brownian_motion, barrier_option_price, black_scholes_price, cholesky_prep
+from functions import brownian_motion, barrier_option_price, cholesky_prep
 
 def crude_monte_carlo(S0, K, C, r, sigma, T, n, R, seed = 17):
     """
@@ -365,7 +364,6 @@ if __name__ == "__main__":
     C = np.inf  # No barrier for the first test
 
     # mean_price_crude, est_variance_crude, prices_crude = crude_monte_carlo(S0, K, C=np.inf, r=r, sigma=sigma, T=T, n=1000, R=1000)
-
     # mean_price_crude_1, est_variance_crude_1, prices_crude_1 = crude_monte_carlo(S0, K, C=C, r=r, sigma=sigma, T=T, n=1, R=1000)
     # mean_price_antithetic, est_variance_antithetic, prices_antithetic = antithetic_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)
     # mean_price_control, est_variance_control, prices_control = control_variates(S0, K, C=C, r=r, sigma=sigma, T=T, R=1000, n=1)

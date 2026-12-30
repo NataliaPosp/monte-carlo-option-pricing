@@ -1,9 +1,9 @@
-# importing packages 
+## Module for processing simulation results and generating tables for reporting ##
 
+## Importing needed packages ## 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from pathlib import Path
 from functions import black_scholes_price
 from experiments import experiments_setting, deduplicate_results
 

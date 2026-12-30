@@ -1,12 +1,10 @@
-## Module for simulating Brownian motion ##
+## Module containing functions for simulating Brownian motion and pricing options ##
 
 ## Importing needed packages ## 
 
 import matplotlib.pyplot as plt
 import numpy as np
 import scipy 
-import tqdm
-import pandas as pd
 
 def cholesky_prep(n, T = 1): 
     """
@@ -164,6 +162,7 @@ if __name__ == "__main__":
     plot_brownian_motion(B) 
     S = gbm(100, 0.05, 0.125, 1, 1000, B) 
 
+    # testing the GBM function and plotting the result
 
     plt.figure(figsize=(10, 6))
     plt.plot(np.linspace(0, 1, 1001), S, label='Geometric Brownian Motion', color='green')
