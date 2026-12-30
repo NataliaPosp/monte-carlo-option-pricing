@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from pathlib import Path
-
 from functions import black_scholes_price
 
 
@@ -54,6 +53,7 @@ def estimator_comparison_plot(estimators, sim_seed):
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.tight_layout()
     plt.show()
+    plt.close(fig)
 
 def variance_comparison_plot(estimators, sim_seed):
     """
@@ -81,6 +81,7 @@ def variance_comparison_plot(estimators, sim_seed):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.show()
+    plt.close(fig)
 
 def price_vs_n_plot(estimators, fixed_R, sim_seed):
     """
@@ -173,6 +174,7 @@ def price_vs_n_plot(estimators, fixed_R, sim_seed):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.show()
+    plt.close(fig)
 
 def variance_reduction_plot(estimators, fixed_n, fixed_R, sim_seed):
     """
@@ -241,6 +243,45 @@ def variance_reduction_plot(estimators, fixed_n, fixed_R, sim_seed):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.show()
+    plt.close(fig)
+
+def strata_number_comparison_plot(estimators, fixed_R, fixed_n, sim_seed):
+    """
+    Generates a plot showing the estimated option price that is a function of the number of strata for each estimator, for a fixed R and seed.
+    """
+
+    fig, ax = plt.subplots(1, 1, figsize=(15, 5))
+    for name, est in estimators.items():
+        selected = est.loc[
+             (est["n"] == fixed_n) & (est["C"] == np.inf) & (est["seed"] == sim_seed) & (est["R"] == fixed_R)
+                ].sort_values("m")
+        if selected.empty:
+            raise ValueError(f"No data available for {name} with n={fixed_n}, C=inf, seed={sim_seed}, R={fixed_R}.")
+        
+        x = selected["m"].to_numpy()
+        vals = selected["estimate"].to_numpy()
+        line, = ax.plot(x, vals, label = name, marker="o", linestyle="-")
+        ax.fill_between(
+                    x,
+                    selected["lower_ci"],
+                    selected["upper_ci"],
+                    color=line.get_color(),
+                    alpha=0.15,
+                    linewidth=0,
+                )
+    if fixed_n == 1:
+        ax.axhline(
+            y=black_scholes_value, color='red', linestyle='--', linewidth=1.5, label='Black-Scholes')
+    ax.set_title(f"Porównanie wartości estymowanej dla różnej liczby strata (n={fixed_n}, R={fixed_R})")
+    ax.set_xlabel("Liczba warstw (strata)")
+    ax.set_ylabel("Estymowana cena opcji")
+    ax.legend()
+    ax.grid(True, alpha=0.3)
+    output_path = BASE_DIR / "plots" / f"strata_number_comparison_{sim_seed}_{fixed_R}_{fixed_n}.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
 
 if __name__ == "__main__":
 
@@ -258,7 +299,9 @@ if __name__ == "__main__":
     crude_mc_data = pd.read_csv(BASE_DIR / "results" / "crude_mc.csv")
     stratified_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_mc.csv")
     stratified_optimal_mc_data = pd.read_csv(BASE_DIR / "results" / "stratified_optimal_mc.csv")
-
+    stratified_mc_data_m_test = pd.read_csv(BASE_DIR / "results" / "stratified_mc_m_test.csv")
+    stratified_optimal_mc_data_m_test = pd.read_csv(BASE_DIR / "results" / "stratified_optimal_mc_m_test.csv")
+    
     print("Data loaded.")
 
     estimators = {
@@ -269,13 +312,19 @@ if __name__ == "__main__":
             "Stratified Optimal" : stratified_optimal_mc_data
     }
 
+    stratified_estimators = {
+        "Stratified Proportional" : stratified_mc_data_m_test, 
+        "Stratified Optimal" : stratified_optimal_mc_data_m_test
+    }
+
     # Computing reference value from Black-Scholes formula for comparison
 
     black_scholes_value = black_scholes_price(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1)
 
-
     #price_vs_n_plot(estimators, fixed_R=fixed_R, sim_seed=sim_seed)
-    variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
+    #variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
     #variance_comparison_plot(estimators, sim_seed=sim_seed)
     #estimator_comparison_plot(estimators, sim_seed=sim_seed)
-
+    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=fixed_n, sim_seed=sim_seed)
+    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=10, sim_seed=sim_seed)
+    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=100, sim_seed=sim_seed)

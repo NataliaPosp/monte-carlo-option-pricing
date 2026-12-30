@@ -9,6 +9,7 @@ import tqdm
 import pandas as pd
 from pathlib import Path
 import time
+import csv
 
 
 from estimators import crude_monte_carlo, antithetic_variates, control_variates, stratified_sampling, stratified_sampling_optimal
@@ -22,11 +23,19 @@ child_seeds = ss.spawn(10)  # Spawns 10 independent RNG states
 
 def deduplicate_results(results):
     """Keep only the latest row for each estimator run configuration."""
-    missing_columns = set(RESULT_KEY_COLUMNS) - set(results.columns)
+
+    key_columns = RESULT_KEY_COLUMNS.copy()
+
+    if 'm' in results.columns and 'm' not in key_columns:
+        key_columns.append('m')
+
+    missing_columns = set(key_columns) - set(results.columns)
+    
     if missing_columns:
         raise ValueError(f"Result data is missing key columns: {sorted(missing_columns)}")
 
-    return results.drop_duplicates(subset=RESULT_KEY_COLUMNS, keep='last')
+    return results.drop_duplicates(subset=key_columns, keep='last')
+
 
 
 def experiments_setting():
@@ -35,20 +44,28 @@ def experiments_setting():
     """
 
     columns = ['seed', 'n', 'C', 'R', 'estimate', 'est_variance', 'SE', 'lower_ci', 'upper_ci', 'runtime']
-    
+    columns_m_test = ['seed', 'n', 'C', 'R', 'm', 'estimate', 'est_variance', 'SE', 'lower_ci', 'upper_ci', 'runtime']
+
     filenames = [
         'crude_mc.csv',
         'antithetic_mc.csv',
         'control_mc.csv',
         'stratified_mc.csv',
-        'stratified_optimal_mc.csv'
+        'stratified_optimal_mc.csv',
+        'stratified_mc_m_test.csv',
+        'stratified_optimal_mc_m_test.csv'
     ]
 
     for filename in filenames:
+        if filename in ['stratified_mc_m_test.csv', 'stratified_optimal_mc_m_test.csv']:
+            col_names = columns_m_test
+        else:
+            col_names = columns
+
         path = Path(f'results/{filename}')
 
         if not path.exists():
-            pd.DataFrame(columns=columns).to_csv(
+            pd.DataFrame(columns=col_names).to_csv(
                 path, index=False
             )
         else:
@@ -56,6 +73,8 @@ def experiments_setting():
             deduplicated = deduplicate_results(results)
             if len(deduplicated) != len(results):
                 deduplicated.to_csv(path, index=False)
+
+    print("Setup finished. Experiment files are ready for use.")
 
 
 def append_result(filename, result):
@@ -114,6 +133,42 @@ def experiment_round(S0, K, r, sigma, T, C, n, R, seed):
 
         append_result(filename, result)
 
+def strata_number_experiment(S0, K, r, sigma, T, C, n, R, seed):
+    """
+    Conducts one round of experiments for stratified sampling and stratified sampling with optimal allocation for different numbers of strata.
+    """
+
+    stratas = [10, 50, 100, 200, 500]
+
+    print(f'Starting round of experiment for parameters: S0 = {S0}, K = {K}, r = {r}, sigma = {sigma}, T = {T}, C = {C}, n = {n}, R = {R} and seed of RNG = {seed}')    
+    
+    for filename in ['stratified_mc_m_test', 'stratified_optimal_mc_m_test']:
+        for m in stratas:
+            start = time.perf_counter()
+            if filename == 'stratified_mc_m_test':
+                estimate_price, est_variance, prices = stratified_sampling(S0=S0, K=K, C=C, r=r, sigma=sigma, T=T, n=n, R=R, seed=seed, m=m)
+            else:
+                estimate_price, est_variance, prices = stratified_sampling_optimal(S0=S0, K=K, C=C, r=r, sigma=sigma, T=T, n=n, R=R, seed=seed, m=m)
+            runtime = time.perf_counter() - start
+
+            result = {
+                'seed': seed,
+                'n': n,
+                'C': C,
+                'R': R,
+                'm': m,
+                'estimate': estimate_price,
+                'est_variance': est_variance,
+                'SE' : np.sqrt(est_variance),
+                'lower_ci' : estimate_price - scipy.stats.norm.ppf(0.975) * np.sqrt(est_variance), # 95% confidence interval for estimated payoff
+                'upper_ci' : estimate_price + scipy.stats.norm.ppf(0.975) * np.sqrt(est_variance), 
+                'runtime': runtime
+            }
+
+            with open(f"results/{filename}.csv", "a", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f, delimiter=",") 
+                writer.writerow(result.values())
+
 
 if __name__ == "__main__":
 
@@ -149,13 +204,15 @@ if __name__ == "__main__":
 
     #    print("Conducting experiments completed.")
 
-    for n in range(100, 1000, 200):
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 10000, seed=17)
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 120, n = n, R = 10000, seed=17)
-        experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 180, n = n, R = 10000, seed=17)
+    # for n in range(100, 1000, 200):
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = n, R = 10000, seed=17)
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 120, n = n, R = 10000, seed=17)
+    #     experiment_round(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = 180, n = n, R = 10000, seed=17)
 
-    
-    print("Conducting experiments completed.")
+    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 1, R = 10000, seed=17)
+    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 10, R = 10000, seed=17)
+    # strata_number_experiment(S0 = 100, K = 100, r = 0.05, sigma = 0.125, T = 1, C = np.inf, n = 100, R = 10000, seed=17)
+    # print("Conducting experiments completed.")
 
 
 
