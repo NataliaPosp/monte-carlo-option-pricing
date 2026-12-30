@@ -283,6 +283,46 @@ def strata_number_comparison_plot(estimators, fixed_R, fixed_n, sim_seed):
     plt.show()
     plt.close(fig)
 
+def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, option="R"):
+    """
+    Generates a plot showing the runtime of each estimator as a function of R for a fixed n and seed.
+    """
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    if option=="R":
+        for name, est in estimators.items():
+            selected = est.loc[
+                (est["n"] == fixed_n) & (est["seed"] == sim_seed)
+            ].sort_values("R")
+
+            ax.plot(selected["R"], selected["runtime"], marker="o", label=name)
+            ax.set_title(f"Czas wykonania estymatorów MC dla n={fixed_n}")
+            ax.set_xlabel("Liczba symulacji (R)")
+
+
+    elif option=="n":
+        for name, est in estimators.items():
+            selected = est.loc[
+                (est["R"] == fixed_R) & (est["seed"] == sim_seed)
+            ].sort_values("n")
+
+            ax.plot(selected["n"], selected["runtime"], marker="o", label=name)
+            ax.set_title(f"Czas wykonania estymatorów MC dla R={fixed_R}")
+            ax.set_xlabel("Liczba kroków n")
+
+
+    ax.set_ylabel("Czas wykonania (sekundy)")
+    ax.set_xscale("log")
+    ax.legend()
+    ax.grid(True, which="both")
+    fig.tight_layout()
+
+    output_path = BASE_DIR / "plots" / f"runtime_analysis_{sim_seed}_{fixed_n}.png"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.show()
+    plt.close(fig)
+
 if __name__ == "__main__":
 
     # Preparation for plotting 
@@ -325,6 +365,11 @@ if __name__ == "__main__":
     #variance_reduction_plot(estimators, fixed_n=1, fixed_R=1000, sim_seed=sim_seed)
     #variance_comparison_plot(estimators, sim_seed=sim_seed)
     #estimator_comparison_plot(estimators, sim_seed=sim_seed)
-    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=fixed_n, sim_seed=sim_seed)
-    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=10, sim_seed=sim_seed)
-    strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=100, sim_seed=sim_seed)
+    #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=fixed_n, sim_seed=sim_seed)
+    #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=10, sim_seed=sim_seed)
+    #strata_number_comparison_plot(stratified_estimators, fixed_R=fixed_R, fixed_n=100, sim_seed=sim_seed)
+
+    runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
+    runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
+
+
