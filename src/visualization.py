@@ -454,7 +454,7 @@ def runtime_analysis_plot(estimators, fixed_n, fixed_R, sim_seed, barrier= None,
     elif option == "n":
         suffix = f"R{fixed_R}"
     else:
-        suffix = f"m_n{fixed_n}_R{fixed_R}"
+        suffix = f"m_n{fixed_n}_R{fixed_R}_C{barrier if barrier is not None else "inf"}"
     output_path = BASE_DIR / "plots" / f"runtime_analysis_{sim_seed}_{suffix}.png"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=300, bbox_inches="tight")
@@ -510,5 +510,8 @@ if __name__ == "__main__":
     #runtime_analysis_plot(estimators, fixed_n=fixed_n, sim_seed=sim_seed, fixed_R=None, option="R")
     #runtime_analysis_plot(estimators, fixed_n=None, sim_seed=sim_seed, fixed_R=fixed_R, option="n")
     #runtime_analysis_plot({"Stratified Optimal": stratified_optimal_mc_data_m_test}, fixed_n=fixed_n, fixed_R=fixed_R, sim_seed=sim_seed, barrier=np.inf, option="m")
+    #runtime_analysis_plot(estimators, fixed_n=1, sim_seed=sim_seed, fixed_R=None, barrier=110, option="R")
+    #runtime_analysis_plot(estimators, fixed_n=1, sim_seed=sim_seed, fixed_R=None, barrier=140, option="R")
+
 
 

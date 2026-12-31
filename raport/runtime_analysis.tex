@@ -21,3 +21,17 @@ Wykres \ref{fig:runtime_R10000} przedstawia czas wykonania symulacji dla przypad
     \label{fig:runtime_R10000}
 \end{figure}
 
+Poniżej dołączone zostały również wykresy czasu wykonania dla różnych barier, dla których również obserwujemy podobne tendencje, chociaż czas jest nieco mniejszy (o około 30 sekund dla metod Stratified, około 5 sekund dla pozostałych) niż wcześniej. co może być powodowane faktem, że funkcja obliczająca cenę przy barierze skończonej po dotknięciu bariery ustawia wypłatę na zero i pomija obliczenie $max(S[-1] - K, 0)$ (kod bariery). Przy dużym R nawet mała oszczędność na pojedynczej ścieżce może się kumulować. 
+
+\begin{figure}[htbp]
+    \includegraphics[width=1.0\linewidth]{runtime_analysis_17_n1_C110.png}
+    \caption{Czas wykonania symulacji przy ustalonym n=1, C=110 w zależności od liczby symulacji R}
+    \label{fig:runtime_C110}
+\end{figure}
+
+\begin{figure}[htbp]
+    \includegraphics[width=1.0\linewidth]{runtime_analysis_17_n1_C140.png}
+    \caption{Czas wykonania symulacji przy ustalonym n=1, C=140 w zależności od liczby symulacji R}
+    \label{fig:runtime_C140}
+\end{figure}
+

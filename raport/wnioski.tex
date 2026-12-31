@@ -13,6 +13,7 @@ Przeprowadzony eksperyment sugeruje, że liczba symulacji $R$ między 10000 a 10
 
 W przypadku metody stratyfikacji z alokacją optymalną możemy rozważać wartość parametru $m$, czyli liczby warstw (strata). Analiza wskazuje, że dla $R = 10000$ zbyt duża jej wartość rozrzedza warstwy tak bardzo, że przestają one skutecznie estymować, a przedziały ufności rosną. Możemy przypuszczać, że dla liczby warstw między 100 a 200 wartość $m$ będzie optymalna, chociaż nie możemy wnioskować, że to ogólne optimum analityczne. Należy pamiętać, że zwiększenie liczby strata wpływa na czas wykonywania symulacji i jej złożoność. Dla $m\leq100$ wartość ceny utrzymuje się na podobnym poziomie z utrzymaniem szerokości przedziału ufności, Wybór $m = 10$ jest kompromisem między stabilnością, kosztem obliczeniowym i dokładnością estymacji. 
 
+\newpage
 
 \subsection{Referencje do kodu}
 
@@ -35,6 +36,16 @@ Implementacja została napisana w języku Python. Pojawiające się w raporcie w
 \end{itemize}
 
 Tabele \ref{tab:summary_all_estimators} oraz \ref{tab:errors_all_estimators} zostały przygotowane (agregacja danych oraz formatowanie) w \textit{processing.py}. Dane przechowywane w \textit{results} powstały podczas symulacji przeprowadzonych w \textit{experiments.py} (tam znajdują się również funkcje czyszczące dane) na podstawie funkcji w pliku \textit{estimators.py} oraz pomocniczych w \textit{functions.py}. 
+
+Przetwarzanie eksperymentów, które są wykorzystywane w generowaniu prezentowanych wykresów zajmują:
+\begin{itemize}
+    \item 422,01 s (7 min 2 s) dla eksperymentów z $C=\infty$
+    \item 370,48 s (6 min 10,48 s) dla eksperymentów z $C=110$
+    \item 350,70 s (5 min 50,70 s) dla eksperymentów z $C=140$. 
+\end{itemize}
+
+W sumie czas potrzebny na wygenerowanie danych wynosi 19 minut 3,18 sekundy. 
+
 
 \subsection{Użycie sztucznej inteligencji}
 
