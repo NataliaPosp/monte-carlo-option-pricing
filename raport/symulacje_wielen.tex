@@ -23,7 +23,8 @@ Parametr n w estymacjach odpowiada za liczbę punktów czasowych, które rozważ
 
 Wykresy pokazują również zachowanie estymowanej ceny w zależności od wielkości skończonego C: wartość C = 120 jest tak blisko K = 100, że jest łatwo osiągalne uderzenie w barierę, dla C = 140 dzieje się to rzadziej i w rezultacie cena jest dodatnia, przy C = 180 cena stabilizuje się na wyższym poziomie, między wartością ceny dla C bliskich K a osiąganą dla C nieskończonego. 
 
-Wnioskujemy, że zbyt duże zagęszczenie punktów czasowych pogarsza estymację, a przy tym zwiększa złożoność obliczeniową. 
+Dla opcji europejskiej liczba punktów czasowych nie wpływa w znaczący sposób na cenę aktywa - jej wartość zależy od końcowej wartości. W opcjach barierowych zwiększenie liczby punktów monitorowanych może skutkować częstszym wykrywaniem "uderzenia" w barierę i zmiany oczekiwanej wypłaty, co mocniej wpływa na estymację. 
+Zbyt duże zagęszczenie punktów czasowych może przy tym zwiększyć złożoność obliczeniową. 
 
 \subsection{Zależność estymacji metodą Stratified Sampling od liczby warstw (strata)}
 
@@ -34,7 +35,7 @@ Wnioskujemy, że zbyt duże zagęszczenie punktów czasowych pogarsza estymację
     \label{fig:strata_1}
 \end{figure}
 
-Wykres \ref{fig:strata_1} prezentuje wpływ doboru liczby strata $m$ na wartość estymacji. W przypadku alokacji proporcjonalnej liczba ta nie ma szczególnego znaczenia, bo losowanie z każdego obszaru jest równie prawdopodobne i wyniki wraz z przedziałem ufności jest równomierny niezależnie od wielkości $m$. Zauważmy, że w pzypadku alokacji optymalnej wraz ze wzrostem liczby obszarów, na które dzielimy przestrzeń próbkowaną, maleje dokładność estymacji i zwiększa się szerokość przedziału ufności. Wynika to z faktu, że im więcej obszarów próbkowania (stratum) wydzielamy, tym mniej próbek przypada na obszar z budżetu. Powoduje to duże odchylenia standardowe między obszarami i gorsze estymowanie. Wybór małej liczby strata w eksperymentach $m=10$ jest uzasadniony - to jedna z wartości, dla których przedział ufności jest mniejszy i zapewnia większą prostotę obliczeniową. 
+Wykres \ref{fig:strata_1} prezentuje wpływ doboru liczby strata $m$ na wartość estymacji. W przypadku alokacji proporcjonalnej liczba ta nie ma szczególnego znaczenia, bo losowanie z każdego obszaru jest równie prawdopodobne i wyniki wraz z przedziałem ufności jest równomierny w bardzo małym stopniu zależąc od wielkości $m$. Zauważmy, że w przypadku alokacji optymalnej wraz ze wzrostem liczby obszarów, na które dzielimy przestrzeń próbkowaną, maleje dokładność estymacji i zwiększa się szerokość przedziału ufności. Wynika to z faktu, że im więcej obszarów próbkowania (stratum) wydzielamy, tym mniej próbek przypada na obszar z budżetu. Powoduje to duże odchylenia standardowe między obszarami i gorsze estymowanie. Wybór małej liczby strata w eksperymentach $m=10$ jest uzasadniony - to jedna z wartości, dla których przedział ufności jest mniejszy i zapewnia większą prostotę obliczeniową. 
 
 \begin{figure}[htbp]
     \centering

@@ -12,7 +12,7 @@ Celem projektu jest analiza porównawcza różnych metod redukcji wariancji w es
   \item Stratified Sampling w wersji optymalnej.
 \end{itemize}
 
-Rozważone zostaną takie aspekty jak skuteczność redukcji wariancji, złożoność obliczeniowa, a także zbieżność rozwiązania w zależności od liczby symulacji. Wyniki częściowo zostaną skonfrontowane z modelem Blacka-Scholesa, który pozwoli określić poprawność symulacji względem rzeczywistych wartości. 
+Rozważone zostaną takie aspekty jak skuteczność redukcji wariancji, złożoność obliczeniowa, a także zbieżność rozwiązania w zależności od liczby symulacji. Wyniki częściowo zostaną skonfrontowane z analityczną wartością opcji europejskiej wyznaczoną za pomocą wzoru Blacka-Scholesa, który pozwoli określić dokładność symulacji względem rzeczywistych wartości. 
 
 \subsection{Struktura projektu}
 
@@ -131,7 +131,7 @@ Parametry w definicji we wzorze ceny to (poza tymi, które były niezbędne do z
     \item $n$ -- liczba kroków czasowych, na które podzielony jest okres życia opcji.
 \end{itemize}
 
-Wartość $C= \infty$ daje nam opcję europejską typu call, której realizacja może nastąpić tylko w terminie wygaśnięcia opcji. Natomiast dla skończonej wartości bariery rozważamy zdyskretyzowaną opcję egzotyczną barierową up-and-out typu call. W tym przypadku opcja może wygasnąć również przed terminem wygaśnięcia, jeśli wcześniej osiągnie wartość $C$, czyli "dotknie" ustalonej bariery. \cite{inzynieria}
+Wartość $C= \infty$ daje nam opcję europejską typu call, której realizacja może nastąpić tylko w terminie wygaśnięcia opcji. Natomiast dla skończonej wartości bariery rozważamy zdyskretyzowaną opcję egzotyczną barierową up-and-out typu call. W tym przypadku opcja może wygasnąć również przed terminem wygaśnięcia, jeśli wcześniej osiągnie wartość $C$, czyli "dotknie"  ustalonej bariery. \cite{inzynieria}
 
 
 \subsection{Definicje estymatorów} \label{def_est}
@@ -201,7 +201,7 @@ S(0)\exp\left(\mu^*t+\sigma B_j^{\mathrm{ant}}(t)\right).
 Niech $(Y_j)$ oraz $(Y_j^{\mathrm{ant}})$ oznaczają wypłaty z opcji barierowej obliczone na podstawie odpowiednich ścieżek. Estymator dla zmiennych antytetycznych definiujemy jako:
 
 \[
-\hat A_R^{\mathrm{ant}}
+\hat I_R^{\mathrm{ant}}
 =
 \frac{1}{R}
 \sum_{j=1}^{R/2}
@@ -211,7 +211,7 @@ Niech $(Y_j)$ oraz $(Y_j^{\mathrm{ant}})$ oznaczają wypłaty z opcji barierowej
 Wariancja estymatora to: 
 
 \[
-\operatorname{Var}(\hat A_R^{\mathrm{ant}})
+\operatorname{Var}(\hat I_R^{\mathrm{ant}})
 =
 \frac{\operatorname{Var}(Y)}{R}(1+\rho),
 \]
@@ -237,28 +237,30 @@ X_i^{*}=X_i-\widehat{\beta}Y_i,
 \]
 
 \[
-\widehat{V}_{\mathrm{CV}}
+\widehat{I}_{\mathrm{CV}}
 = \frac{1}{R}\sum_{i=1}^{R}X_i^{*}.
 \]
 
-Estymacja wariancji ma postać:
+Estymowana wariancja estymatora ma postać:
 
 \[
-\widehat{\operatorname{Var}}(\widehat{V}_{\mathrm{CV}})
+\widehat{\operatorname{Var}}(\widehat{I}_{\mathrm{CV}})
 = \frac{s_X^2}{R}(1-\widehat{\rho}^{\,2}),
 \]
 
 gdzie \(\widehat{\rho}\) to empiryczna korelacja między wypłatą a zmienną kontrolną.
+
+Zerowa wartość oczekiwana zmiennej kontrolnej nie wymaga korekty o nią we współczynniku. 
 
 \subparagraph{Stratified Sampling - alokacja proporcjonalna}
 
 Dla \(m\) warstw (strata) każda ma \(R_i=R/m\) obserwacji. Jeśli \(\overline{X}_i\) i \(s_i^2\) oznaczają średnią i wariancję wypłat w warstwie \(i\), to:
 
 \[
-\widehat{V}_{\mathrm{str}}
+\widehat{I}_{\mathrm{str}}
 = \frac{1}{m}\sum_{i=1}^{m}\overline{X}_i,
 \qquad
-\widehat{\operatorname{Var}}(\widehat{V}_{\mathrm{str}})
+\widehat{\operatorname{Var}}(\widehat{I}_{\mathrm{str}})
 = \frac{1}{m^2}\sum_{i=1}^{m}\frac{s_i^2}{R_i}.
 \]
 
@@ -373,6 +375,7 @@ Estymator ceny oraz jego estymowana wariancja są równe
 =\frac{1}{m^2}\sum_{i=1}^{m}\frac{s_{i,\mathrm{main}}^2}{R_i}.
 \]
 
+\subparagraph{Przedział ufności}
 
 
 Mamy też wzór na prawdopodobieństwo znalezienia się wartości prawdziwej w przedziale ufności (tym samym sposób jego określenia, uniwersalny dla każdego estymatora. 
@@ -410,17 +413,19 @@ Pojawiający się we wzorze $z_{1-\alpha/2}$ to kwantyl z rozkładu normalnego, 
 \subsection{Model Blacka-Scholesa}
 
 Model Blacka-Scholesa to matematyczny model rynku opisujący dynamikę cen instrumentów finansowych w czasie, służący do wyceny instrumentów pochodnych. \cite{black-scholes} \newline
-W przypadku wyceny opcji europejskich (czyli dla $C=\infty$) sprowadza się to do wzoru Blacka-Scholesa, który pozwala na wycenę dokładnej wartości $E[(A_{1,\infty}-K)_+] = E[(S(1) - K)_+]$. \newline
+W przypadku wyceny opcji europejskich (czyli dla $C=\infty$) sprowadza się to do wzoru Blacka-Scholesa, który pozwala na wycenę dokładnej wartości $I_{1,\infty} = E[A_{1,\infty}] = e^{-r}E[(S(1) - K)_+]$. \newline
 Ma on postać:
 
 \[
-E[(S(1) - K)_+] = S(0) \Phi(d_1) - Ke^{-r}\Phi(d_2)
+I_{1,\infty} = S(0) \Phi(d_1) - Ke^{-r}\Phi(d_2)
 \label{eq:blackscholes}
 \]
 
-gdzie $\Phi$ to gęstość rozkładu normalnego $\mathcal{N}(0,1)$, pozostałe oznaczenia jak wyżej, a 
+gdzie $\Phi$ to dystrybuanta rozkładu normalnego $\mathcal{N}(0,1)$, pozostałe oznaczenia jak wyżej, a 
 
 \[d_1 = \frac{1}{\sigma}\left[\text{log}\left(\frac{S(0)}{K}\right) + r + \frac{\sigma^2}{2}\right] 
 \qquad
 d_2 = d_1 - \sigma.\]
+
+Opis ten nie zakłada ogólności - jest poprawny dla przyjętego w całym projekcie T=1. 
 
